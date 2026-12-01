@@ -5,8 +5,11 @@ import {
   Delete,
   Body,
   Param,
+  UploadedFiles,
+  UseInterceptors,
 } from '@nestjs/common';
-import { ChatService } from './chat.service';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import { ChatService, MAX_CHAT_IMAGE_BYTES, MAX_CHAT_IMAGES } from './chat.service';
 import { CurrentUser } from '../shared/decorators/current-user.decorator';
 import type { AuthUser } from '../shared/decorators/current-user.decorator';
 import { CreateSessionDto } from './dto/create-session.dto';
@@ -37,11 +40,15 @@ export class ChatController {
   }
 
   @Post('sessions/:id/messages')
+  @UseInterceptors(FilesInterceptor('image', MAX_CHAT_IMAGES, {
+    limits: { fileSize: MAX_CHAT_IMAGE_BYTES + 1, files: MAX_CHAT_IMAGES, fields: 2 },
+  }))
   sendMessage(
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
     @Body() dto: SendMessageDto,
+    @UploadedFiles() images?: { buffer: Buffer }[],
   ) {
-    return this.chatService.sendMessage(user.id, id, dto.content);
+    return this.chatService.sendMessage(user.id, id, dto.content, dto.analysisId, images?.map(({ buffer }) => buffer));
   }
 }

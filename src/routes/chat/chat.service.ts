@@ -3,10 +3,22 @@ import {
   NotFoundException,
   ForbiddenException,
   Logger,
+  BadRequestException,
 } from '@nestjs/common';
+import { open } from 'node:fs/promises';
+import { basename, extname, join } from 'node:path';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { AquacultureExpert } from './aquaculture-expert';
+import { ShrimpAnalysisService } from '../shrimp-analysis/shrimp-analysis.service';
+
+type GeminiImage = { mimeType: string; data: string };
+export const MAX_CHAT_IMAGE_BYTES = 10 * 1024 * 1024;
+export const MAX_CHAT_IMAGES = 5;
+const CHAT_IMAGE_TYPES = new Map([
+  ['.jpg', 'image/jpeg'], ['.jpeg', 'image/jpeg'],
+  ['.png', 'image/png'], ['.webp', 'image/webp'],
+]);
 
 @Injectable()
 export class ChatService {
@@ -15,6 +27,7 @@ export class ChatService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
+    private readonly shrimpAnalysis: ShrimpAnalysisService,
   ) {}
 
   /**
@@ -76,6 +89,7 @@ export class ChatService {
       include: {
         messages: {
           orderBy: { createdAt: 'asc' },
+          include: { analysis: { select: { id: true, imageUrl: true } } },
         },
       },
     });
@@ -117,12 +131,12 @@ export class ChatService {
   /**
    * Gửi tin nhắn và nhận phản hồi từ AI
    */
-  async sendMessage(userId: string, sessionId: string, userContent: string) {
+  async sendMessage(userId: string, sessionId: string, userContent: string, analysisId?: string, uploadedImages: Buffer[] = []) {
     const session = await this.prisma.chatSession.findUnique({
       where: { id: sessionId },
       include: {
         messages: {
-          orderBy: { createdAt: 'asc' },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
           take: 12, // Lấy 12 tin nhắn gần nhất để giữ mạch ngữ cảnh
         },
       },
@@ -136,12 +150,31 @@ export class ChatService {
       throw new ForbiddenException('Bạn không có quyền truy cập cuộc trò chuyện này.');
     }
 
+    const history = session.messages.reverse();
+    if (uploadedImages.length + Number(Boolean(analysisId)) > MAX_CHAT_IMAGES) {
+      throw new BadRequestException('Mỗi tin nhắn gửi tối đa 5 ảnh.');
+    }
+    const analysis = analysisId ? await this.getAnalysisAttachment(userId, analysisId) : undefined;
+    const totalBytes = uploadedImages.reduce((sum, bytes) => sum + bytes.length, analysis?.size ?? 0);
+    if (totalBytes > MAX_CHAT_IMAGE_BYTES) {
+      throw new BadRequestException('Tổng dung lượng ảnh tối đa 10 MB.');
+    }
+    const images = uploadedImages.map((bytes) => this.getUploadedImage(bytes));
+    if (analysis) images.unshift(analysis.image);
+    const attachment = images.length ? {
+      images,
+      context: analysis
+        ? `Ảnh đầu tiên là ảnh đã phân tích. ${analysis.context} Các ảnh tiếp theo, nếu có, được tải trực tiếp và chưa qua phân loại shrimpAI.`
+        : 'Các ảnh được tải trực tiếp và chưa qua phân loại shrimpAI. Hãy trả lời theo câu hỏi và đặc điểm thực sự thấy được.',
+    } : undefined;
+
     // 1. Lưu tin nhắn của người dùng vào Database
     await this.prisma.chatMessage.create({
       data: {
         chatSessionId: sessionId,
         role: 'user',
         content: userContent,
+        analysisId: analysis?.id,
       },
     });
 
@@ -165,18 +198,20 @@ export class ChatService {
         aiResponseText = await this.callGeminiApi(
           geminiApiKey,
           geminiModel,
-          session.messages,
+          history,
           userContent,
+          attachment,
         );
       } catch (geminiErr: any) {
-        this.logger.warn(`Lỗi Gemini API: ${geminiErr.message}. Chuyển sang động cơ tri thức shrimpAI...`);
+        this.logger.warn(`Lỗi Gemini API: ${geminiErr.message}`);
       }
     }
 
     // Dự phòng tri thức chuyên gia Thủy sản shrimpAI nếu chưa cấu hình key hoặc có lỗi
     if (!aiResponseText) {
-      this.logger.log('Sử dụng shrimpAI Senior Aquaculture Expert Engine...');
-      aiResponseText = AquacultureExpert.generateResponse(userContent, session.messages);
+      aiResponseText = attachment
+        ? 'Trợ lý chưa xem được ảnh vì chưa nhận được phản hồi từ Gemini. Vui lòng thử gửi lại ảnh sau.'
+        : AquacultureExpert.generateResponse(userContent, history);
     }
 
     // 4. Lưu phản hồi của AI vào Database
@@ -197,6 +232,58 @@ export class ChatService {
     return assistantMsg;
   }
 
+  private getUploadedImage(bytes: Buffer): GeminiImage {
+    const signature = bytes.subarray(0, 12).toString('hex');
+    const mimeType = signature.startsWith('ffd8ff') ? 'image/jpeg'
+      : signature.startsWith('89504e470d0a1a0a') ? 'image/png'
+      : signature.startsWith('52494646') && signature.endsWith('57454250') ? 'image/webp'
+      : undefined;
+    if (!mimeType) throw new BadRequestException('Chỉ hỗ trợ ảnh JPG, PNG hoặc WEBP.');
+    return { mimeType, data: bytes.toString('base64') };
+  }
+
+  private async getAnalysisAttachment(userId: string, analysisId: string) {
+    const analysis = await this.prisma.shrimpAnalysis.findFirst({
+      where: { id: analysisId, userId },
+      select: { id: true, imageUrl: true, species: true, scientificName: true, confidence: true },
+    });
+    if (!analysis) throw new NotFoundException('Không tìm thấy ảnh đã phân tích.');
+
+    const filename = basename(analysis.imageUrl);
+    const mimeType = CHAT_IMAGE_TYPES.get(extname(filename).toLowerCase());
+    if (analysis.imageUrl !== `/shrimp-analysis/image/${filename}` || !mimeType) {
+      throw new BadRequestException('Định dạng ảnh đính kèm không được hỗ trợ.');
+    }
+
+    let data: string;
+    let size: number;
+    try {
+      const file = await open(join(this.shrimpAnalysis.getUploadsDir(), filename), 'r');
+      try {
+        ({ size } = await file.stat());
+        if (size === 0 || size > MAX_CHAT_IMAGE_BYTES) {
+          throw new BadRequestException('Ảnh đính kèm phải có dung lượng lớn hơn 0 và tối đa 10 MB.');
+        }
+        const bytes = await file.readFile();
+        data = bytes.toString('base64');
+      } finally {
+        await file.close();
+      }
+    } catch (error) {
+      if (error instanceof BadRequestException) throw error;
+      throw new NotFoundException('Không tìm thấy tệp ảnh của kết quả phân tích.');
+    }
+    const identified = analysis.species !== 'Chưa xác định' && analysis.species !== 'Không phát hiện tôm';
+    return {
+      id: analysis.id,
+      size,
+      image: { mimeType, data },
+      context: identified
+        ? `Bộ phân loại shrimpAI gợi ý ${analysis.species} (${analysis.scientificName}), điểm ${analysis.confidence}%.`
+        : 'Bộ phân loại shrimpAI chưa xác định được loài trong ảnh.',
+    };
+  }
+
   /**
    * Gọi Google Gemini REST API trực tiếp
    */
@@ -205,6 +292,7 @@ export class ChatService {
     modelName: string,
     historyMessages: Array<{ role: string; content: string }>,
     newPrompt: string,
+    attachment?: { images: GeminiImage[]; context: string },
   ): Promise<string> {
     const systemInstruction = `Bạn là Trợ lý AI Chuyên gia Thủy sản & Bệnh học Tôm của hệ thống shrimpAI (Việt Nam).
 Nhiệm vụ của bạn là tư vấn chuyên sâu, chính xác, thực tiễn và khoa học cho người nuôi tôm và kỹ sư thủy sản.
@@ -215,6 +303,7 @@ Các lĩnh vực chuyên môn:
 4. Kỹ thuật cho ăn, quản lý FCR, bố trí quạt nước, công nghệ vi sinh Biofloc, ủ EM tỏi / EM chuối.
 Quy chuẩn trả lời:
 - Luôn trả lời bằng tiếng Việt chuẩn mực, mạch lạc, tích cực và thân thiện.
+- Khi có ảnh tôm, mô tả các đặc điểm thấy được và đối chiếu với kết quả phân loại được cung cấp. Tư vấn đúng loài được hỏi, tránh tự chuyển sang tôm thẻ chân trắng. Nếu chưa đủ căn cứ xác định loài, nêu rõ điểm còn thiếu và hỏi thêm góc chụp.
 - Trình bày định dạng Markdown rõ ràng, sử dụng tiêu đề H3 (###), bảng biểu Markdown so sánh khi cần, gạch đầu dòng và trích dẫn ghi chú (> 💡).`;
 
     const contents: any[] = [];
@@ -230,7 +319,10 @@ Quy chuẩn trả lời:
     // Thêm câu hỏi mới của người dùng
     contents.push({
       role: 'user',
-      parts: [{ text: newPrompt }],
+      parts: attachment
+        ? [{ text: `${attachment.context}\n\nCâu hỏi của người dùng:\n${newPrompt}` },
+          ...attachment.images.map((image) => ({ inlineData: image }))]
+        : [{ text: newPrompt }],
     });
 
     // Hỗ trợ thử các model mới nhất của Google Gemini (ưu tiên model ổn định và nhanh nhất)
@@ -246,7 +338,7 @@ Quy chuẩn trả lời:
 
     for (const model of uniqueModels) {
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
         const payload = {
           contents,
@@ -261,14 +353,13 @@ Quy chuẩn trả lời:
 
         const res = await fetch(url, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
           body: JSON.stringify(payload),
           signal: AbortSignal.timeout(30000), // 30s timeout cho model lớn
         });
 
         if (!res.ok) {
-          const errText = await res.text();
-          throw new Error(`Google API status ${res.status} (${model}): ${errText}`);
+          throw new Error(`Google API status ${res.status} (${model})`);
         }
 
         const data = (await res.json()) as any;

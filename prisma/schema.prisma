@@ -123,8 +123,11 @@ model ChatMessage {
   role          String      // "user" | "assistant" | "system"
   content       String      @db.Text
   createdAt     DateTime    @default(now())
+  analysisId    String?
+  analysis      ShrimpAnalysis? @relation(fields: [analysisId], references: [id], onDelete: SetNull)
 
   @@index([chatSessionId, createdAt])
+  @@index([analysisId])
 }
 
 model ShrimpAnalysis {
@@ -152,6 +155,7 @@ model ShrimpAnalysis {
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
   cultureCycles    CultureCycle[]
+  chatMessages     ChatMessage[]
 
   @@index([userId, createdAt])
   @@index([species])

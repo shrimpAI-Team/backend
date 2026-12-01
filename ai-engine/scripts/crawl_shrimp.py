@@ -4,6 +4,7 @@ shrimpAI - Kịch bản tự động cào và thu thập dữ liệu ảnh giố
 Nguồn dữ liệu:
 1. iNaturalist Open Data (Kho ảnh sinh học chính xác nhất thế giới)
 2. Wikimedia Commons (Kho tư liệu đa phương tiện mở)
+3. GBIF (ảnh mẫu có tên khoa học và giấy phép riêng)
 
 Tự động:
 - Lọc ảnh lỗi, ảnh quá nhỏ
@@ -25,6 +26,7 @@ import json
 import argparse
 from pathlib import Path
 from io import BytesIO
+from urllib.parse import urlparse
 import requests
 from PIL import Image
 
@@ -75,6 +77,53 @@ SHRIMP_SPECIES = {
 HEADERS = {
     "User-Agent": "shrimpAI-Crawler/1.0 (Aquaculture AI Vision Research)"
 }
+
+GBIF_SPECIES = {
+    "the_chan_trang": ("Penaeus vannamei", 2223872),
+    "tom_dat": ("Metapenaeus ensis", 2223792),
+}
+INATURALIST_DATASET = "50c9509d-22c7-4a22-a47d-8c48425ef4a7"
+
+
+def get_gbif_images(species_key):
+    scientific_name, taxon_key = GBIF_SPECIES[species_key]
+    images = {}
+    for offset in range(0, 100000, 300):
+        response = requests.get(
+            "https://api.gbif.org/v1/occurrence/search",
+            params={"taxonKey": taxon_key, "mediaType": "StillImage", "limit": 300, "offset": offset},
+            headers=HEADERS,
+            timeout=20,
+        )
+        response.raise_for_status()
+        page = response.json()
+        for record in page["results"]:
+            if record.get("speciesKey") != taxon_key or record.get("datasetKey") == INATURALIST_DATASET:
+                continue
+            for media in record.get("media", []):
+                url = media.get("identifier") or ""
+                license_url = media.get("license") or ""
+                license_path = urlparse(license_url)
+                parts = license_path.path.strip("/").split("/")
+                if license_path.hostname != "creativecommons.org" or parts[:2] not in (
+                    ["licenses", "by"], ["licenses", "by-sa"], ["publicdomain", "zero"],
+                ):
+                    continue
+                if media.get("type") != "StillImage" or urlparse(url).scheme not in ("http", "https"):
+                    continue
+                images.setdefault(url, {
+                    "source": "gbif",
+                    "source_id": f"gbif:{record['key']}",
+                    "occurrence_url": f"https://www.gbif.org/occurrence/{record['key']}",
+                    "dataset_key": record.get("datasetKey"),
+                    "scientific_name": scientific_name,
+                    "license": license_url,
+                    "creator": media.get("creator"),
+                    "rights_holder": media.get("rightsHolder"),
+                })
+        if page.get("endOfRecords") or not page["results"]:
+            break
+    return images
 
 
 def get_inaturalist_image_urls(taxon_name: str, max_count: int = 200) -> list:
@@ -154,7 +203,7 @@ def get_wikimedia_image_urls(keyword: str, max_count: int = 30) -> list:
     return urls
 
 
-def download_and_save_image(url: str, output_path: Path, seen_hashes: set, min_size: int = 150) -> bool:
+def download_and_save_image(url: str, output_path: Path, seen_hashes: set, min_size: int = 150, provenance=None) -> bool:
     """Tải, kiểm tra tính hợp lệ, khử trùng lặp và lưu ảnh"""
     try:
         res = requests.get(url, headers=HEADERS, timeout=15)
@@ -165,7 +214,6 @@ def download_and_save_image(url: str, output_path: Path, seen_hashes: set, min_s
         content_hash = hashlib.md5(res.content).hexdigest()
         if content_hash in seen_hashes:
             return False
-        seen_hashes.add(content_hash)
 
         # Mở và xác thực ảnh bằng PIL
         img = Image.open(BytesIO(res.content))
@@ -179,17 +227,24 @@ def download_and_save_image(url: str, output_path: Path, seen_hashes: set, min_s
         elif img.mode != "RGB":
             img = img.convert("RGB")
 
-        img.save(output_path, "JPEG", quality=92)
+        encoded = BytesIO()
+        img.save(encoded, "JPEG", quality=92)
+        jpg = encoded.getvalue()
+        saved_hash = hashlib.md5(jpg).hexdigest()
+        if saved_hash in seen_hashes:
+            return False
+        output_path.write_bytes(jpg)
         output_path.with_suffix(output_path.suffix + '.source.json').write_text(
-            json.dumps({"source_url": url, "file_sha256": hashlib.sha256(output_path.read_bytes()).hexdigest()}, indent=2),
+            json.dumps({"source_url": url, "file_sha256": hashlib.sha256(jpg).hexdigest(), **(provenance or {})}, indent=2),
             encoding='utf-8',
         )
+        seen_hashes.update((content_hash, saved_hash))
         return True
     except Exception:
         return False
 
 
-def crawl_shrimp_species(species_key: str, train_dir: Path, val_dir: Path, target_count: int = 200, target_total: int = None):
+def crawl_shrimp_species(species_key: str, train_dir: Path, val_dir: Path, target_count: int = 200, target_total: int = None, source: str = "legacy"):
     """Cào dữ liệu cho một giống tôm và phân bổ 80% train, 20% val"""
     if species_key not in SHRIMP_SPECIES:
         print(f"❌ Không tìm thấy giống tôm: {species_key}")
@@ -225,23 +280,30 @@ def crawl_shrimp_species(species_key: str, train_dir: Path, val_dir: Path, targe
     else:
         print(f"   🎯 Đang thu thập mục tiêu: cào thêm {target_count} ảnh mới...")
 
+    provenance = {}
+    if source == "gbif":
+        print(f"   Đang tìm ảnh trên GBIF: {GBIF_SPECIES[species_key][0]}", flush=True)
+        provenance = get_gbif_images(species_key)
+
     # Thu thập URLs
     candidate_urls = []
 
     # 1. Từ iNaturalist
-    for sci_name in info["scientific_names"]:
+    for sci_name in info["scientific_names"] if source == "legacy" else ():
+        print(f"   Đang tìm ảnh trên iNaturalist: {sci_name}", flush=True)
         urls = get_inaturalist_image_urls(sci_name, max_count=int(target_count * 1.5))
         candidate_urls.extend(urls)
         if len(candidate_urls) >= target_count * 2:
             break
 
     # 2. Từ Wikimedia
-    for keyword in info["wiki_keywords"]:
+    for keyword in info["wiki_keywords"] if source == "legacy" else ():
+        print(f"   Đang tìm ảnh trên Wikimedia: {keyword}", flush=True)
         urls = get_wikimedia_image_urls(keyword, max_count=50)
         candidate_urls.extend(urls)
 
     # Bỏ URL trùng
-    unique_urls = []
+    unique_urls = list(provenance)
     for u in candidate_urls:
         if u not in unique_urls:
             unique_urls.append(u)
@@ -249,20 +311,27 @@ def crawl_shrimp_species(species_key: str, train_dir: Path, val_dir: Path, targe
     print(f"   Tìm thấy {len(unique_urls)} URL tiềm năng từ nguồn mở...")
 
     saved_count = 0
+    next_number = existing_count + 1
     val_interval = 5  # Cứ 5 ảnh thì cho 1 ảnh vào val (~20% val, 80% train)
 
     for idx, url in enumerate(unique_urls):
         if saved_count >= target_count:
             break
+        if idx % 10 == 0:
+            print(f"   Đang xử lý URL {idx + 1}/{len(unique_urls)} · Đã lưu {saved_count}/{target_count} ảnh", flush=True)
 
         is_val = ((saved_count + 1) % val_interval == 0)
         target_folder = species_val_dir if is_val else species_train_dir
-        filename = f"{species_key}_{existing_count + saved_count + 1:04d}.jpg"
+        filename = f"{species_key}_{next_number:04d}.jpg"
+        while any((folder / filename).exists() for folder in (species_train_dir, species_val_dir)):
+            next_number += 1
+            filename = f"{species_key}_{next_number:04d}.jpg"
         target_path = target_folder / filename
 
-        success = download_and_save_image(url, target_path, seen_hashes)
+        success = download_and_save_image(url, target_path, seen_hashes, provenance=provenance.get(url))
         if success:
             saved_count += 1
+            next_number += 1
             split_tag = "VAL " if is_val else "TRAIN"
             print(f"   [{split_tag}] ({saved_count}/{target_count}) Đã lưu: {filename}")
 
@@ -285,6 +354,8 @@ def main():
                         help="Tự động cào bù cho đủ mốc tổng số ảnh (ví dụ: --target-total 200 nếu đã có 100 ảnh thì chỉ cào thêm 100 ảnh)")
     parser.add_argument("--list", action="store_true",
                         help="Hiển thị danh sách các giống tôm hỗ trợ")
+    parser.add_argument("--source", choices=("legacy", "gbif"), default="legacy",
+                        help="Nguồn ảnh: legacy (iNaturalist/Wikimedia) hoặc gbif")
 
     args = parser.parse_args()
 
@@ -314,15 +385,39 @@ def main():
             print(f"Các giống khả dụng: {', '.join(SHRIMP_SPECIES.keys())}")
             sys.exit(1)
 
+    if args.source == "gbif" and any(sp not in GBIF_SPECIES for sp in selected_species):
+        parser.error("--source gbif hỗ trợ --species the_chan_trang,tom_dat")
+
+    totals_before = {
+        sp: sum(len(list((directory / sp).glob("*.jpg"))) for directory in (train_dir, val_dir))
+        for sp in selected_species
+    }
     for sp in selected_species:
-        crawl_shrimp_species(sp, train_dir, val_dir, target_count=args.count, target_total=args.target_total)
+        try:
+            crawl_shrimp_species(sp, train_dir, val_dir, target_count=args.count, target_total=args.target_total, source=args.source)
+        except requests.RequestException as error:
+            print(f"   Không lấy được dữ liệu {args.source} cho {sp}: {error}", file=sys.stderr)
 
     print("\n" + "=" * 65)
-    print("🎉 TẤT CẢ DỮ LIỆU ĐÃ ĐƯỢC CÀO VÀ SẮP XẾP SẴN SÀNG!")
-    print("👉 Bây giờ bạn có thể huấn luyện lại mô hình bằng lệnh:")
-    print("   python scripts/train.py --epochs 30 --batch 16")
+    print("KẾT THÚC LƯỢT CÀO")
+    reached = 0
+    for sp in selected_species:
+        total = sum(len(list((directory / sp).glob("*.jpg"))) for directory in (train_dir, val_dir))
+        actual = total if args.target_total is not None else total - totals_before[sp]
+        goal = args.target_total if args.target_total is not None else args.count
+        missing = max(0, goal - actual)
+        reached += missing == 0
+        unit = "ảnh tổng" if args.target_total is not None else "ảnh mới"
+        status = f"thiếu {missing}" if missing else "đạt mục tiêu"
+        print(f"  {sp}: {actual}/{goal} {unit} ({status})")
+    print(f"Đạt mục tiêu: {reached}/{len(selected_species)} nhóm.")
+    print("Rà nhãn và ảnh trùng trước khi dùng dữ liệu để train.")
     print("=" * 65)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        print("\nĐã dừng theo yêu cầu. Chạy lại với --target-total để cào bù số ảnh còn thiếu.", flush=True)
+        sys.exit(130)

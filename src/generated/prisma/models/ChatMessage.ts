@@ -30,6 +30,7 @@ export type ChatMessageMinAggregateOutputType = {
   role: string | null
   content: string | null
   createdAt: Date | null
+  analysisId: string | null
 }
 
 export type ChatMessageMaxAggregateOutputType = {
@@ -38,6 +39,7 @@ export type ChatMessageMaxAggregateOutputType = {
   role: string | null
   content: string | null
   createdAt: Date | null
+  analysisId: string | null
 }
 
 export type ChatMessageCountAggregateOutputType = {
@@ -46,6 +48,7 @@ export type ChatMessageCountAggregateOutputType = {
   role: number
   content: number
   createdAt: number
+  analysisId: number
   _all: number
 }
 
@@ -56,6 +59,7 @@ export type ChatMessageMinAggregateInputType = {
   role?: true
   content?: true
   createdAt?: true
+  analysisId?: true
 }
 
 export type ChatMessageMaxAggregateInputType = {
@@ -64,6 +68,7 @@ export type ChatMessageMaxAggregateInputType = {
   role?: true
   content?: true
   createdAt?: true
+  analysisId?: true
 }
 
 export type ChatMessageCountAggregateInputType = {
@@ -72,6 +77,7 @@ export type ChatMessageCountAggregateInputType = {
   role?: true
   content?: true
   createdAt?: true
+  analysisId?: true
   _all?: true
 }
 
@@ -153,6 +159,7 @@ export type ChatMessageGroupByOutputType = {
   role: string
   content: string
   createdAt: Date
+  analysisId: string | null
   _count: ChatMessageCountAggregateOutputType | null
   _min: ChatMessageMinAggregateOutputType | null
   _max: ChatMessageMaxAggregateOutputType | null
@@ -182,7 +189,9 @@ export type ChatMessageWhereInput = {
   role?: Prisma.StringFilter<"ChatMessage"> | string
   content?: Prisma.StringFilter<"ChatMessage"> | string
   createdAt?: Prisma.DateTimeFilter<"ChatMessage"> | Date | string
+  analysisId?: Prisma.StringNullableFilter<"ChatMessage"> | string | null
   chatSession?: Prisma.XOR<Prisma.ChatSessionScalarRelationFilter, Prisma.ChatSessionWhereInput>
+  analysis?: Prisma.XOR<Prisma.ShrimpAnalysisNullableScalarRelationFilter, Prisma.ShrimpAnalysisWhereInput> | null
 }
 
 export type ChatMessageOrderByWithRelationInput = {
@@ -191,7 +200,9 @@ export type ChatMessageOrderByWithRelationInput = {
   role?: Prisma.SortOrder
   content?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  analysisId?: Prisma.SortOrderInput | Prisma.SortOrder
   chatSession?: Prisma.ChatSessionOrderByWithRelationInput
+  analysis?: Prisma.ShrimpAnalysisOrderByWithRelationInput
 }
 
 export type ChatMessageWhereUniqueInput = Prisma.AtLeast<{
@@ -203,7 +214,9 @@ export type ChatMessageWhereUniqueInput = Prisma.AtLeast<{
   role?: Prisma.StringFilter<"ChatMessage"> | string
   content?: Prisma.StringFilter<"ChatMessage"> | string
   createdAt?: Prisma.DateTimeFilter<"ChatMessage"> | Date | string
+  analysisId?: Prisma.StringNullableFilter<"ChatMessage"> | string | null
   chatSession?: Prisma.XOR<Prisma.ChatSessionScalarRelationFilter, Prisma.ChatSessionWhereInput>
+  analysis?: Prisma.XOR<Prisma.ShrimpAnalysisNullableScalarRelationFilter, Prisma.ShrimpAnalysisWhereInput> | null
 }, "id">
 
 export type ChatMessageOrderByWithAggregationInput = {
@@ -212,6 +225,7 @@ export type ChatMessageOrderByWithAggregationInput = {
   role?: Prisma.SortOrder
   content?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  analysisId?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.ChatMessageCountOrderByAggregateInput
   _max?: Prisma.ChatMessageMaxOrderByAggregateInput
   _min?: Prisma.ChatMessageMinOrderByAggregateInput
@@ -226,6 +240,7 @@ export type ChatMessageScalarWhereWithAggregatesInput = {
   role?: Prisma.StringWithAggregatesFilter<"ChatMessage"> | string
   content?: Prisma.StringWithAggregatesFilter<"ChatMessage"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"ChatMessage"> | Date | string
+  analysisId?: Prisma.StringNullableWithAggregatesFilter<"ChatMessage"> | string | null
 }
 
 export type ChatMessageCreateInput = {
@@ -234,6 +249,7 @@ export type ChatMessageCreateInput = {
   content: string
   createdAt?: Date | string
   chatSession: Prisma.ChatSessionCreateNestedOneWithoutMessagesInput
+  analysis?: Prisma.ShrimpAnalysisCreateNestedOneWithoutChatMessagesInput
 }
 
 export type ChatMessageUncheckedCreateInput = {
@@ -242,6 +258,7 @@ export type ChatMessageUncheckedCreateInput = {
   role: string
   content: string
   createdAt?: Date | string
+  analysisId?: string | null
 }
 
 export type ChatMessageUpdateInput = {
@@ -250,6 +267,7 @@ export type ChatMessageUpdateInput = {
   content?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   chatSession?: Prisma.ChatSessionUpdateOneRequiredWithoutMessagesNestedInput
+  analysis?: Prisma.ShrimpAnalysisUpdateOneWithoutChatMessagesNestedInput
 }
 
 export type ChatMessageUncheckedUpdateInput = {
@@ -258,6 +276,7 @@ export type ChatMessageUncheckedUpdateInput = {
   role?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  analysisId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type ChatMessageCreateManyInput = {
@@ -266,6 +285,7 @@ export type ChatMessageCreateManyInput = {
   role: string
   content: string
   createdAt?: Date | string
+  analysisId?: string | null
 }
 
 export type ChatMessageUpdateManyMutationInput = {
@@ -281,6 +301,7 @@ export type ChatMessageUncheckedUpdateManyInput = {
   role?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  analysisId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type ChatMessageListRelationFilter = {
@@ -299,6 +320,7 @@ export type ChatMessageCountOrderByAggregateInput = {
   role?: Prisma.SortOrder
   content?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  analysisId?: Prisma.SortOrder
 }
 
 export type ChatMessageMaxOrderByAggregateInput = {
@@ -307,6 +329,7 @@ export type ChatMessageMaxOrderByAggregateInput = {
   role?: Prisma.SortOrder
   content?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  analysisId?: Prisma.SortOrder
 }
 
 export type ChatMessageMinOrderByAggregateInput = {
@@ -315,6 +338,7 @@ export type ChatMessageMinOrderByAggregateInput = {
   role?: Prisma.SortOrder
   content?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  analysisId?: Prisma.SortOrder
 }
 
 export type ChatMessageCreateNestedManyWithoutChatSessionInput = {
@@ -359,11 +383,54 @@ export type ChatMessageUncheckedUpdateManyWithoutChatSessionNestedInput = {
   deleteMany?: Prisma.ChatMessageScalarWhereInput | Prisma.ChatMessageScalarWhereInput[]
 }
 
+export type ChatMessageCreateNestedManyWithoutAnalysisInput = {
+  create?: Prisma.XOR<Prisma.ChatMessageCreateWithoutAnalysisInput, Prisma.ChatMessageUncheckedCreateWithoutAnalysisInput> | Prisma.ChatMessageCreateWithoutAnalysisInput[] | Prisma.ChatMessageUncheckedCreateWithoutAnalysisInput[]
+  connectOrCreate?: Prisma.ChatMessageCreateOrConnectWithoutAnalysisInput | Prisma.ChatMessageCreateOrConnectWithoutAnalysisInput[]
+  createMany?: Prisma.ChatMessageCreateManyAnalysisInputEnvelope
+  connect?: Prisma.ChatMessageWhereUniqueInput | Prisma.ChatMessageWhereUniqueInput[]
+}
+
+export type ChatMessageUncheckedCreateNestedManyWithoutAnalysisInput = {
+  create?: Prisma.XOR<Prisma.ChatMessageCreateWithoutAnalysisInput, Prisma.ChatMessageUncheckedCreateWithoutAnalysisInput> | Prisma.ChatMessageCreateWithoutAnalysisInput[] | Prisma.ChatMessageUncheckedCreateWithoutAnalysisInput[]
+  connectOrCreate?: Prisma.ChatMessageCreateOrConnectWithoutAnalysisInput | Prisma.ChatMessageCreateOrConnectWithoutAnalysisInput[]
+  createMany?: Prisma.ChatMessageCreateManyAnalysisInputEnvelope
+  connect?: Prisma.ChatMessageWhereUniqueInput | Prisma.ChatMessageWhereUniqueInput[]
+}
+
+export type ChatMessageUpdateManyWithoutAnalysisNestedInput = {
+  create?: Prisma.XOR<Prisma.ChatMessageCreateWithoutAnalysisInput, Prisma.ChatMessageUncheckedCreateWithoutAnalysisInput> | Prisma.ChatMessageCreateWithoutAnalysisInput[] | Prisma.ChatMessageUncheckedCreateWithoutAnalysisInput[]
+  connectOrCreate?: Prisma.ChatMessageCreateOrConnectWithoutAnalysisInput | Prisma.ChatMessageCreateOrConnectWithoutAnalysisInput[]
+  upsert?: Prisma.ChatMessageUpsertWithWhereUniqueWithoutAnalysisInput | Prisma.ChatMessageUpsertWithWhereUniqueWithoutAnalysisInput[]
+  createMany?: Prisma.ChatMessageCreateManyAnalysisInputEnvelope
+  set?: Prisma.ChatMessageWhereUniqueInput | Prisma.ChatMessageWhereUniqueInput[]
+  disconnect?: Prisma.ChatMessageWhereUniqueInput | Prisma.ChatMessageWhereUniqueInput[]
+  delete?: Prisma.ChatMessageWhereUniqueInput | Prisma.ChatMessageWhereUniqueInput[]
+  connect?: Prisma.ChatMessageWhereUniqueInput | Prisma.ChatMessageWhereUniqueInput[]
+  update?: Prisma.ChatMessageUpdateWithWhereUniqueWithoutAnalysisInput | Prisma.ChatMessageUpdateWithWhereUniqueWithoutAnalysisInput[]
+  updateMany?: Prisma.ChatMessageUpdateManyWithWhereWithoutAnalysisInput | Prisma.ChatMessageUpdateManyWithWhereWithoutAnalysisInput[]
+  deleteMany?: Prisma.ChatMessageScalarWhereInput | Prisma.ChatMessageScalarWhereInput[]
+}
+
+export type ChatMessageUncheckedUpdateManyWithoutAnalysisNestedInput = {
+  create?: Prisma.XOR<Prisma.ChatMessageCreateWithoutAnalysisInput, Prisma.ChatMessageUncheckedCreateWithoutAnalysisInput> | Prisma.ChatMessageCreateWithoutAnalysisInput[] | Prisma.ChatMessageUncheckedCreateWithoutAnalysisInput[]
+  connectOrCreate?: Prisma.ChatMessageCreateOrConnectWithoutAnalysisInput | Prisma.ChatMessageCreateOrConnectWithoutAnalysisInput[]
+  upsert?: Prisma.ChatMessageUpsertWithWhereUniqueWithoutAnalysisInput | Prisma.ChatMessageUpsertWithWhereUniqueWithoutAnalysisInput[]
+  createMany?: Prisma.ChatMessageCreateManyAnalysisInputEnvelope
+  set?: Prisma.ChatMessageWhereUniqueInput | Prisma.ChatMessageWhereUniqueInput[]
+  disconnect?: Prisma.ChatMessageWhereUniqueInput | Prisma.ChatMessageWhereUniqueInput[]
+  delete?: Prisma.ChatMessageWhereUniqueInput | Prisma.ChatMessageWhereUniqueInput[]
+  connect?: Prisma.ChatMessageWhereUniqueInput | Prisma.ChatMessageWhereUniqueInput[]
+  update?: Prisma.ChatMessageUpdateWithWhereUniqueWithoutAnalysisInput | Prisma.ChatMessageUpdateWithWhereUniqueWithoutAnalysisInput[]
+  updateMany?: Prisma.ChatMessageUpdateManyWithWhereWithoutAnalysisInput | Prisma.ChatMessageUpdateManyWithWhereWithoutAnalysisInput[]
+  deleteMany?: Prisma.ChatMessageScalarWhereInput | Prisma.ChatMessageScalarWhereInput[]
+}
+
 export type ChatMessageCreateWithoutChatSessionInput = {
   id?: string
   role: string
   content: string
   createdAt?: Date | string
+  analysis?: Prisma.ShrimpAnalysisCreateNestedOneWithoutChatMessagesInput
 }
 
 export type ChatMessageUncheckedCreateWithoutChatSessionInput = {
@@ -371,6 +438,7 @@ export type ChatMessageUncheckedCreateWithoutChatSessionInput = {
   role: string
   content: string
   createdAt?: Date | string
+  analysisId?: string | null
 }
 
 export type ChatMessageCreateOrConnectWithoutChatSessionInput = {
@@ -408,6 +476,49 @@ export type ChatMessageScalarWhereInput = {
   role?: Prisma.StringFilter<"ChatMessage"> | string
   content?: Prisma.StringFilter<"ChatMessage"> | string
   createdAt?: Prisma.DateTimeFilter<"ChatMessage"> | Date | string
+  analysisId?: Prisma.StringNullableFilter<"ChatMessage"> | string | null
+}
+
+export type ChatMessageCreateWithoutAnalysisInput = {
+  id?: string
+  role: string
+  content: string
+  createdAt?: Date | string
+  chatSession: Prisma.ChatSessionCreateNestedOneWithoutMessagesInput
+}
+
+export type ChatMessageUncheckedCreateWithoutAnalysisInput = {
+  id?: string
+  chatSessionId: string
+  role: string
+  content: string
+  createdAt?: Date | string
+}
+
+export type ChatMessageCreateOrConnectWithoutAnalysisInput = {
+  where: Prisma.ChatMessageWhereUniqueInput
+  create: Prisma.XOR<Prisma.ChatMessageCreateWithoutAnalysisInput, Prisma.ChatMessageUncheckedCreateWithoutAnalysisInput>
+}
+
+export type ChatMessageCreateManyAnalysisInputEnvelope = {
+  data: Prisma.ChatMessageCreateManyAnalysisInput | Prisma.ChatMessageCreateManyAnalysisInput[]
+  skipDuplicates?: boolean
+}
+
+export type ChatMessageUpsertWithWhereUniqueWithoutAnalysisInput = {
+  where: Prisma.ChatMessageWhereUniqueInput
+  update: Prisma.XOR<Prisma.ChatMessageUpdateWithoutAnalysisInput, Prisma.ChatMessageUncheckedUpdateWithoutAnalysisInput>
+  create: Prisma.XOR<Prisma.ChatMessageCreateWithoutAnalysisInput, Prisma.ChatMessageUncheckedCreateWithoutAnalysisInput>
+}
+
+export type ChatMessageUpdateWithWhereUniqueWithoutAnalysisInput = {
+  where: Prisma.ChatMessageWhereUniqueInput
+  data: Prisma.XOR<Prisma.ChatMessageUpdateWithoutAnalysisInput, Prisma.ChatMessageUncheckedUpdateWithoutAnalysisInput>
+}
+
+export type ChatMessageUpdateManyWithWhereWithoutAnalysisInput = {
+  where: Prisma.ChatMessageScalarWhereInput
+  data: Prisma.XOR<Prisma.ChatMessageUpdateManyMutationInput, Prisma.ChatMessageUncheckedUpdateManyWithoutAnalysisInput>
 }
 
 export type ChatMessageCreateManyChatSessionInput = {
@@ -415,6 +526,7 @@ export type ChatMessageCreateManyChatSessionInput = {
   role: string
   content: string
   createdAt?: Date | string
+  analysisId?: string | null
 }
 
 export type ChatMessageUpdateWithoutChatSessionInput = {
@@ -422,6 +534,7 @@ export type ChatMessageUpdateWithoutChatSessionInput = {
   role?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  analysis?: Prisma.ShrimpAnalysisUpdateOneWithoutChatMessagesNestedInput
 }
 
 export type ChatMessageUncheckedUpdateWithoutChatSessionInput = {
@@ -429,10 +542,44 @@ export type ChatMessageUncheckedUpdateWithoutChatSessionInput = {
   role?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  analysisId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type ChatMessageUncheckedUpdateManyWithoutChatSessionInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  analysisId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+}
+
+export type ChatMessageCreateManyAnalysisInput = {
+  id?: string
+  chatSessionId: string
+  role: string
+  content: string
+  createdAt?: Date | string
+}
+
+export type ChatMessageUpdateWithoutAnalysisInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  chatSession?: Prisma.ChatSessionUpdateOneRequiredWithoutMessagesNestedInput
+}
+
+export type ChatMessageUncheckedUpdateWithoutAnalysisInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  chatSessionId?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type ChatMessageUncheckedUpdateManyWithoutAnalysisInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  chatSessionId?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -446,7 +593,9 @@ export type ChatMessageSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   role?: boolean
   content?: boolean
   createdAt?: boolean
+  analysisId?: boolean
   chatSession?: boolean | Prisma.ChatSessionDefaultArgs<ExtArgs>
+  analysis?: boolean | Prisma.ChatMessage$analysisArgs<ExtArgs>
 }, ExtArgs["result"]["chatMessage"]>
 
 export type ChatMessageSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -455,7 +604,9 @@ export type ChatMessageSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   role?: boolean
   content?: boolean
   createdAt?: boolean
+  analysisId?: boolean
   chatSession?: boolean | Prisma.ChatSessionDefaultArgs<ExtArgs>
+  analysis?: boolean | Prisma.ChatMessage$analysisArgs<ExtArgs>
 }, ExtArgs["result"]["chatMessage"]>
 
 export type ChatMessageSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -464,7 +615,9 @@ export type ChatMessageSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   role?: boolean
   content?: boolean
   createdAt?: boolean
+  analysisId?: boolean
   chatSession?: boolean | Prisma.ChatSessionDefaultArgs<ExtArgs>
+  analysis?: boolean | Prisma.ChatMessage$analysisArgs<ExtArgs>
 }, ExtArgs["result"]["chatMessage"]>
 
 export type ChatMessageSelectScalar = {
@@ -473,23 +626,28 @@ export type ChatMessageSelectScalar = {
   role?: boolean
   content?: boolean
   createdAt?: boolean
+  analysisId?: boolean
 }
 
-export type ChatMessageOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "chatSessionId" | "role" | "content" | "createdAt", ExtArgs["result"]["chatMessage"]>
+export type ChatMessageOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "chatSessionId" | "role" | "content" | "createdAt" | "analysisId", ExtArgs["result"]["chatMessage"]>
 export type ChatMessageInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   chatSession?: boolean | Prisma.ChatSessionDefaultArgs<ExtArgs>
+  analysis?: boolean | Prisma.ChatMessage$analysisArgs<ExtArgs>
 }
 export type ChatMessageIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   chatSession?: boolean | Prisma.ChatSessionDefaultArgs<ExtArgs>
+  analysis?: boolean | Prisma.ChatMessage$analysisArgs<ExtArgs>
 }
 export type ChatMessageIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   chatSession?: boolean | Prisma.ChatSessionDefaultArgs<ExtArgs>
+  analysis?: boolean | Prisma.ChatMessage$analysisArgs<ExtArgs>
 }
 
 export type $ChatMessagePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "ChatMessage"
   objects: {
     chatSession: Prisma.$ChatSessionPayload<ExtArgs>
+    analysis: Prisma.$ShrimpAnalysisPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -497,6 +655,7 @@ export type $ChatMessagePayload<ExtArgs extends runtime.Types.Extensions.Interna
     role: string
     content: string
     createdAt: Date
+    analysisId: string | null
   }, ExtArgs["result"]["chatMessage"]>
   composites: {}
 }
@@ -892,6 +1051,7 @@ readonly fields: ChatMessageFieldRefs;
 export interface Prisma__ChatMessageClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   chatSession<T extends Prisma.ChatSessionDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ChatSessionDefaultArgs<ExtArgs>>): Prisma.Prisma__ChatSessionClient<runtime.Types.Result.GetResult<Prisma.$ChatSessionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  analysis<T extends Prisma.ChatMessage$analysisArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ChatMessage$analysisArgs<ExtArgs>>): Prisma.Prisma__ShrimpAnalysisClient<runtime.Types.Result.GetResult<Prisma.$ShrimpAnalysisPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -926,6 +1086,7 @@ export interface ChatMessageFieldRefs {
   readonly role: Prisma.FieldRef<"ChatMessage", 'String'>
   readonly content: Prisma.FieldRef<"ChatMessage", 'String'>
   readonly createdAt: Prisma.FieldRef<"ChatMessage", 'DateTime'>
+  readonly analysisId: Prisma.FieldRef<"ChatMessage", 'String'>
 }
     
 
@@ -1324,6 +1485,25 @@ export type ChatMessageDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.I
    * Limit how many ChatMessages to delete.
    */
   limit?: number
+}
+
+/**
+ * ChatMessage.analysis
+ */
+export type ChatMessage$analysisArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ShrimpAnalysis
+   */
+  select?: Prisma.ShrimpAnalysisSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ShrimpAnalysis
+   */
+  omit?: Prisma.ShrimpAnalysisOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ShrimpAnalysisInclude<ExtArgs> | null
+  where?: Prisma.ShrimpAnalysisWhereInput
 }
 
 /**

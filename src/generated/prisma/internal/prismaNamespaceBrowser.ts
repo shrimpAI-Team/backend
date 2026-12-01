@@ -158,7 +158,8 @@ export const ChatMessageScalarFieldEnum = {
   chatSessionId: 'chatSessionId',
   role: 'role',
   content: 'content',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  analysisId: 'analysisId'
 } as const
 
 export type ChatMessageScalarFieldEnum = (typeof ChatMessageScalarFieldEnum)[keyof typeof ChatMessageScalarFieldEnum]
