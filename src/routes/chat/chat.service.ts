@@ -326,11 +326,13 @@ Quy chuẩn trả lời:
     });
 
     // Hỗ trợ thử các model mới nhất của Google Gemini (ưu tiên model ổn định và nhanh nhất)
+    const legacyBrokenModels = new Set(['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-1.5-flash']);
     const modelsToTry = [
-      modelName,
+      ...(modelName && !legacyBrokenModels.has(modelName) ? [modelName] : []),
       'gemini-2.5-flash-lite',
-      'gemini-flash-latest',
-      'gemini-3.8-flash',
+      'gemini-3.5-flash-lite',
+      'gemini-flash-lite-latest',
+      'gemini-3.1-flash-lite',
     ];
     const uniqueModels = [...new Set(modelsToTry)];
 

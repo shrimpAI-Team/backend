@@ -20,7 +20,9 @@ export interface UploadedFileParam {
 @Injectable()
 export class ShrimpAnalysisService {
   private readonly logger = new Logger(ShrimpAnalysisService.name);
-  private readonly pythonApiUrl = 'http://127.0.0.1:8000';
+  readonly pythonApiUrl = (
+    process.env.SHRIMP_AI_ENGINE_URL?.trim() || 'http://127.0.0.1:8000'
+  ).replace(/\/+$/, '');
   private readonly uploadsDir = path.join(process.cwd(), 'uploads', 'analyses');
 
   constructor(private readonly prisma: PrismaService) {
@@ -88,13 +90,16 @@ export class ShrimpAnalysisService {
       if (response.ok) {
         const data = (await response.json()) as any;
         if (data && data.success && data.analysis_contract_version >= 6 && ['shrimp', 'no_shrimp', 'uncertain'].includes(data.image_content_status)) {
-          rawResult = this.mapToResultDto(data, 'FASTAPI_ONLINE (Port 8000)');
+          rawResult = this.mapToResultDto(data, 'FASTAPI_ONLINE');
         } else if (data?.success) {
           this.logger.warn('Python AI server đang chạy phiên bản cũ. Chuyển sang script phân tích hiện tại.');
         }
+      } else {
+        this.logger?.warn(`Shrimp AI engine /predict returned HTTP ${response.status}`);
       }
-    } catch {
-      this.logger.debug('FastAPI server (port 8000) chưa bật, chuyển sang gọi Python script trực tiếp...');
+    } catch (error: unknown) {
+      const reason = error instanceof Error ? error.name : 'unknown error';
+      this.logger?.warn(`Shrimp AI engine request failed (${reason}). Trying local inference.`);
     }
 
     // 2. Thử gọi qua Python script (predict.py) bằng venv python
@@ -408,6 +413,7 @@ export class ShrimpAnalysisService {
 
   private getPythonPath(): string {
     const candidates = [
+      path.join(process.cwd(), 'ai-engine', 'venv', 'bin', 'python'),
       path.join(process.cwd(), 'ai-engine', 'venv', 'Scripts', 'python.exe'),
       path.join(process.cwd(), 'backend', 'ai-engine', 'venv', 'Scripts', 'python.exe'),
       path.join(process.cwd(), '..', 'backend', 'ai-engine', 'venv', 'Scripts', 'python.exe'),
@@ -420,7 +426,7 @@ export class ShrimpAnalysisService {
         return c;
       }
     }
-    return 'python';
+    return process.platform === 'win32' ? 'python' : 'python3';
   }
 
   private getScriptPath(): string | null {
@@ -483,24 +489,36 @@ export class ShrimpAnalysisService {
    * Tự động kích hoạt khi môi trường không có FastAPI / Python cục bộ (máy chủ Render, Vercel...)
    */
   private async analyzeWithGeminiVision(file: UploadedFileParam): Promise<ShrimpResultDto | null> {
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey || apiKey.trim().length < 10) {
-      this.logger?.debug?.('Không tìm thấy GEMINI_API_KEY để chạy Cloud Vision fallback.');
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    if (!apiKey || apiKey.length < 10) {
+      this.logger?.warn?.('Không tìm thấy GEMINI_API_KEY để chạy Cloud Vision fallback.');
       return null;
     }
 
-    const preferredModel = process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite';
+    const legacyBrokenModels = new Set(['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-1.5-flash']);
+    const preferredModel = (process.env.GEMINI_MODEL || '').trim();
     const modelsToTry = [
-      preferredModel,
-      'gemini-2.5-flash',
-      'gemini-1.5-flash',
-      'gemini-flash-latest',
-      'gemini-3.8-flash',
+      ...(preferredModel && !legacyBrokenModels.has(preferredModel) ? [preferredModel] : []),
+      'gemini-2.5-flash-lite',
+      'gemini-3.5-flash-lite',
+      'gemini-flash-lite-latest',
+      'gemini-3.1-flash-lite',
+      ...(preferredModel && legacyBrokenModels.has(preferredModel) ? [preferredModel] : []),
     ];
     const uniqueModels = [...new Set(modelsToTry)];
 
     const base64Data = file.buffer.toString('base64');
-    const mimeType = file.mimetype || 'image/jpeg';
+    const sig = file.buffer.subarray(0, 12).toString('hex');
+    const detectedMime = sig.startsWith('ffd8ff')
+      ? 'image/jpeg'
+      : sig.startsWith('89504e470d0a1a0a')
+        ? 'image/png'
+        : sig.startsWith('52494646') && sig.endsWith('57454250')
+          ? 'image/webp'
+          : undefined;
+    const mimeType =
+      detectedMime ||
+      (['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype) ? file.mimetype : 'image/jpeg');
 
     const promptText = `Bạn là Trợ lý AI Giám định Thị giác & Bệnh học Tôm chuyên nghiệp của shrimpAI (Việt Nam).
 Hãy quan sát và phân tích thật kỹ hình ảnh được cung cấp và trả về kết quả định dạng JSON THUẦN TÚY (không markdown block, không chú thích ngoài JSON) theo đúng cấu trúc sau:
@@ -528,7 +546,7 @@ Hãy quan sát và phân tích thật kỹ hình ảnh được cung cấp và t
     for (const model of uniqueModels) {
       try {
         this.logger?.log?.(`[Cloud Vision] Đang phân tích ảnh tôm qua Google Gemini Vision (${model})...`);
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
         const payload = {
           contents: [
@@ -546,16 +564,19 @@ Hãy quan sát và phân tích thật kỹ hình ảnh được cung cấp và t
           ],
           generationConfig: {
             temperature: 0.1,
-            maxOutputTokens: 1200,
+            maxOutputTokens: 2048,
             responseMimeType: 'application/json',
           },
         };
 
         const res = await fetch(url, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
           body: JSON.stringify(payload),
-          signal: AbortSignal.timeout(25000),
+          signal: AbortSignal.timeout(30000),
         });
 
         if (!res.ok) {
@@ -569,7 +590,8 @@ Hãy quan sát và phân tích thật kỹ hình ảnh được cung cấp và t
         if (!textContent) continue;
 
         const cleanJson = textContent.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-        const parsed = JSON.parse(cleanJson);
+        const jsonMatch = cleanJson.match(/\{[\s\S]*\}/);
+        const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : cleanJson);
 
         const isShrimp = Boolean(parsed.is_shrimp);
         const confidence = Math.min(99, Math.max(70, Number(parsed.confidence) || 88));

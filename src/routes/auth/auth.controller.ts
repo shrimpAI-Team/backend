@@ -14,7 +14,7 @@ import {
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { ConfigService } from '@nestjs/config';
-import { Throttle } from '@nestjs/throttler';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { AuthService, OAuthProfile } from './auth.service';
 import { Public } from '../shared/decorators/public.decorator';
@@ -219,6 +219,7 @@ export class AuthController {
     return this.auth.logoutAll(userId);
   }
 
+  @SkipThrottle()
   @Get('me')
   me(@CurrentUser('id') userId: string) {
     return this.auth.me(userId);
