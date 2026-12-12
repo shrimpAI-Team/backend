@@ -10,6 +10,7 @@
  */
 export type * from './models/User.js'
 export type * from './models/ShrimpProduct.js'
+export type * from './models/ShrimpProductImage.js'
 export type * from './models/ShrimpCartItem.js'
 export type * from './models/ShopDeliverySettings.js'
 export type * from './models/ShrimpOrder.js'

@@ -53,6 +53,23 @@ export class AddShopCartItemDto extends ShopCartKeyDto {
   quantity: number;
 }
 
+export class AdjustShopCartItemDto extends ShopCartKeyDto {
+  @IsIn([-1, 1])
+  delta: -1 | 1;
+}
+
+export class SetShopCartQuantityDto extends ShopCartKeyDto {
+  @IsInt()
+  @Min(0)
+  @Max(99)
+  quantity: number;
+}
+
+export class ChangeShopCartSizeDto extends ShopCartKeyDto {
+  @IsIn(['small', 'medium', 'adult'])
+  newSize: ShopCartKeyDto['size'];
+}
+
 export class CreateShrimpOrderDto {
   @ValidateIf((_: CreateShrimpOrderDto, value: unknown) => value !== undefined)
   @IsBoolean()

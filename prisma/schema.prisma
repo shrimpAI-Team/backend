@@ -75,6 +75,7 @@ model ShrimpProduct {
   smallPrice     Int
   mediumPrice    Int
   adultPrice     Int
+  stockQuantity  Int      @default(0)
   isActive       Boolean  @default(true)
   image          String?
   imageData      Bytes?
@@ -82,6 +83,18 @@ model ShrimpProduct {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
   cartItems      ShrimpCartItem[]
+  gallery        ShrimpProductImage[]
+}
+
+model ShrimpProductImage {
+  productId String
+  product   ShrimpProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  slot      Int
+  imageData Bytes?
+  imageMime String?
+  updatedAt DateTime @updatedAt
+
+  @@id([productId, slot])
 }
 
 model ShrimpCartItem {

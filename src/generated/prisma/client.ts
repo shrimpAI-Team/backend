@@ -50,6 +50,11 @@ export type User = Prisma.UserModel
  */
 export type ShrimpProduct = Prisma.ShrimpProductModel
 /**
+ * Model ShrimpProductImage
+ * 
+ */
+export type ShrimpProductImage = Prisma.ShrimpProductImageModel
+/**
  * Model ShrimpCartItem
  * 
  */

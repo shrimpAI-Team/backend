@@ -399,6 +399,7 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 export const ModelName = {
   User: 'User',
   ShrimpProduct: 'ShrimpProduct',
+  ShrimpProductImage: 'ShrimpProductImage',
   ShrimpCartItem: 'ShrimpCartItem',
   ShopDeliverySettings: 'ShopDeliverySettings',
   ShrimpOrder: 'ShrimpOrder',
@@ -426,7 +427,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "shrimpProduct" | "shrimpCartItem" | "shopDeliverySettings" | "shrimpOrder" | "oAuthAccount" | "otpToken" | "session" | "chatSession" | "chatMessage" | "shrimpAnalysis" | "pond" | "cultureCycle" | "pondJournal"
+    modelProps: "user" | "shrimpProduct" | "shrimpProductImage" | "shrimpCartItem" | "shopDeliverySettings" | "shrimpOrder" | "oAuthAccount" | "otpToken" | "session" | "chatSession" | "chatMessage" | "shrimpAnalysis" | "pond" | "cultureCycle" | "pondJournal"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -575,6 +576,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.ShrimpProductCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.ShrimpProductCountAggregateOutputType> | number
+        }
+      }
+    }
+    ShrimpProductImage: {
+      payload: Prisma.$ShrimpProductImagePayload<ExtArgs>
+      fields: Prisma.ShrimpProductImageFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ShrimpProductImageFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShrimpProductImagePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ShrimpProductImageFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShrimpProductImagePayload>
+        }
+        findFirst: {
+          args: Prisma.ShrimpProductImageFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShrimpProductImagePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ShrimpProductImageFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShrimpProductImagePayload>
+        }
+        findMany: {
+          args: Prisma.ShrimpProductImageFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShrimpProductImagePayload>[]
+        }
+        create: {
+          args: Prisma.ShrimpProductImageCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShrimpProductImagePayload>
+        }
+        createMany: {
+          args: Prisma.ShrimpProductImageCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ShrimpProductImageCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShrimpProductImagePayload>[]
+        }
+        delete: {
+          args: Prisma.ShrimpProductImageDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShrimpProductImagePayload>
+        }
+        update: {
+          args: Prisma.ShrimpProductImageUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShrimpProductImagePayload>
+        }
+        deleteMany: {
+          args: Prisma.ShrimpProductImageDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ShrimpProductImageUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ShrimpProductImageUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShrimpProductImagePayload>[]
+        }
+        upsert: {
+          args: Prisma.ShrimpProductImageUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShrimpProductImagePayload>
+        }
+        aggregate: {
+          args: Prisma.ShrimpProductImageAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateShrimpProductImage>
+        }
+        groupBy: {
+          args: Prisma.ShrimpProductImageGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ShrimpProductImageGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ShrimpProductImageCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ShrimpProductImageCountAggregateOutputType> | number
         }
       }
     }
@@ -1534,6 +1609,7 @@ export const ShrimpProductScalarFieldEnum = {
   smallPrice: 'smallPrice',
   mediumPrice: 'mediumPrice',
   adultPrice: 'adultPrice',
+  stockQuantity: 'stockQuantity',
   isActive: 'isActive',
   image: 'image',
   imageData: 'imageData',
@@ -1543,6 +1619,17 @@ export const ShrimpProductScalarFieldEnum = {
 } as const
 
 export type ShrimpProductScalarFieldEnum = (typeof ShrimpProductScalarFieldEnum)[keyof typeof ShrimpProductScalarFieldEnum]
+
+
+export const ShrimpProductImageScalarFieldEnum = {
+  productId: 'productId',
+  slot: 'slot',
+  imageData: 'imageData',
+  imageMime: 'imageMime',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ShrimpProductImageScalarFieldEnum = (typeof ShrimpProductImageScalarFieldEnum)[keyof typeof ShrimpProductImageScalarFieldEnum]
 
 
 export const ShrimpCartItemScalarFieldEnum = {
@@ -2089,6 +2176,7 @@ export type PrismaClientOptions = PrismaClientOptionsWithAccelerateUrl | PrismaC
 export type GlobalOmitConfig = {
   user?: Prisma.UserOmit
   shrimpProduct?: Prisma.ShrimpProductOmit
+  shrimpProductImage?: Prisma.ShrimpProductImageOmit
   shrimpCartItem?: Prisma.ShrimpCartItemOmit
   shopDeliverySettings?: Prisma.ShopDeliverySettingsOmit
   shrimpOrder?: Prisma.ShrimpOrderOmit

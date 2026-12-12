@@ -8,13 +8,14 @@ import {
   Get,
   Module,
   Param,
+  ParseIntPipe,
   Patch,
   Post,
   Put,
-  UploadedFile,
+  UploadedFiles,
   UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import { Prisma } from '../../generated/prisma/client';
 import { CurrentUser } from '../shared/decorators/current-user.decorator';
 import { Public } from '../shared/decorators/public.decorator';
@@ -23,11 +24,15 @@ import { PrismaModule } from '../shared/prisma/prisma.module';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { SaveShopProductDto } from './shop-products.dto';
 import {
+  gallerySlots,
   ShopProductsService,
   type ShopImageUpload,
 } from './shop-products.service';
 import {
   AddShopCartItemDto,
+  AdjustShopCartItemDto,
+  ChangeShopCartSizeDto,
+  SetShopCartQuantityDto,
   CreateShrimpOrderDto,
   ShopCartKeyDto,
 } from './shop.dto';
@@ -41,6 +46,14 @@ function getBankAccount() {
   const holder = process.env.SHOP_BANK_HOLDER?.trim();
   return bank && number && holder ? { bank, number, holder } : null;
 }
+
+const productPhotoFields = [
+  { name: 'image', maxCount: 1 },
+  ...gallerySlots.map((slot) => ({ name: `gallery${slot}`, maxCount: 1 })),
+];
+const productPhotoLimits = {
+  limits: { fileSize: 3 * 1024 * 1024, files: 4, fields: 10 },
+};
 
 @Controller('shrimp-shop')
 class ShrimpShopController {
@@ -71,6 +84,15 @@ class ShrimpShopController {
     return this.stock.image(id);
   }
 
+  @Public()
+  @Get('images/:id/:slot')
+  galleryImage(
+    @Param('id') id: string,
+    @Param('slot', ParseIntPipe) slot: number,
+  ) {
+    return this.stock.image(id, slot);
+  }
+
   @Get('cart')
   cartItems(@CurrentUser('id') userId: string) {
     return this.cart.list(userId);
@@ -82,6 +104,30 @@ class ShrimpShopController {
     @Body() item: AddShopCartItemDto,
   ) {
     return this.cart.add(userId, item);
+  }
+
+  @Patch('cart')
+  adjustCartItem(
+    @CurrentUser('id') userId: string,
+    @Body() item: AdjustShopCartItemDto,
+  ) {
+    return this.cart.adjust(userId, item);
+  }
+
+  @Put('cart')
+  setCartQuantity(
+    @CurrentUser('id') userId: string,
+    @Body() item: SetShopCartQuantityDto,
+  ) {
+    return this.cart.adjust(userId, item);
+  }
+
+  @Patch('cart/size')
+  changeCartSize(
+    @CurrentUser('id') userId: string,
+    @Body() item: ChangeShopCartSizeDto,
+  ) {
+    return this.cart.changeSize(userId, item);
   }
 
   @Delete('cart/:productId/:size/:condition')
@@ -168,6 +214,14 @@ class ShrimpShopController {
       );
     }
 
+    const orderedQuantities = new Map<string, number>();
+    for (const { productId, quantity } of items) {
+      orderedQuantities.set(
+        productId,
+        (orderedQuantities.get(productId) ?? 0) + quantity,
+      );
+    }
+
     const order = {
       code: `TOM${randomBytes(8).toString('hex').toUpperCase()}`,
       requestId: dto.requestId,
@@ -184,6 +238,23 @@ class ShrimpShopController {
     try {
       return await this.prisma.$transaction(async (tx) => {
         const created = await tx.shrimpOrder.create({ data: order });
+        for (const [productId, quantity] of [...orderedQuantities].sort(
+          ([a], [b]) => a.localeCompare(b),
+        )) {
+          const result = await tx.shrimpProduct.updateMany({
+            where: {
+              id: productId,
+              isActive: true,
+              stockQuantity: { gte: quantity },
+            },
+            data: { stockQuantity: { decrement: quantity } },
+          });
+          if (!result.count) {
+            throw new ConflictException(
+              `${products.get(productId)?.name} không còn đủ hàng. Vui lòng kiểm tra lại giỏ.`,
+            );
+          }
+        }
         if (dto.fromCart) await this.cart.consume(tx, userId, items);
         return created;
       });
@@ -228,25 +299,25 @@ class AdminShopProductsController {
 
   @Post()
   @UseInterceptors(
-    FileInterceptor('image', { limits: { fileSize: 3 * 1024 * 1024 } }),
+    FileFieldsInterceptor(productPhotoFields, productPhotoLimits),
   )
   create(
     @Body() dto: SaveShopProductDto,
-    @UploadedFile() image?: ShopImageUpload,
+    @UploadedFiles() files?: Record<string, ShopImageUpload[]>,
   ) {
-    return this.stock.save(dto, image);
+    return this.stock.save(dto, files);
   }
 
   @Patch(':id')
   @UseInterceptors(
-    FileInterceptor('image', { limits: { fileSize: 3 * 1024 * 1024 } }),
+    FileFieldsInterceptor(productPhotoFields, productPhotoLimits),
   )
   update(
     @Param('id') id: string,
     @Body() dto: SaveShopProductDto,
-    @UploadedFile() image?: ShopImageUpload,
+    @UploadedFiles() files?: Record<string, ShopImageUpload[]>,
   ) {
-    return this.stock.save(dto, image, id);
+    return this.stock.save(dto, files, id);
   }
 }
 

@@ -30,12 +30,14 @@ export type ShrimpProductAvgAggregateOutputType = {
   smallPrice: number | null
   mediumPrice: number | null
   adultPrice: number | null
+  stockQuantity: number | null
 }
 
 export type ShrimpProductSumAggregateOutputType = {
   smallPrice: number | null
   mediumPrice: number | null
   adultPrice: number | null
+  stockQuantity: number | null
 }
 
 export type ShrimpProductMinAggregateOutputType = {
@@ -47,6 +49,7 @@ export type ShrimpProductMinAggregateOutputType = {
   smallPrice: number | null
   mediumPrice: number | null
   adultPrice: number | null
+  stockQuantity: number | null
   isActive: boolean | null
   image: string | null
   imageData: runtime.Bytes | null
@@ -64,6 +67,7 @@ export type ShrimpProductMaxAggregateOutputType = {
   smallPrice: number | null
   mediumPrice: number | null
   adultPrice: number | null
+  stockQuantity: number | null
   isActive: boolean | null
   image: string | null
   imageData: runtime.Bytes | null
@@ -81,6 +85,7 @@ export type ShrimpProductCountAggregateOutputType = {
   smallPrice: number
   mediumPrice: number
   adultPrice: number
+  stockQuantity: number
   isActive: number
   image: number
   imageData: number
@@ -95,12 +100,14 @@ export type ShrimpProductAvgAggregateInputType = {
   smallPrice?: true
   mediumPrice?: true
   adultPrice?: true
+  stockQuantity?: true
 }
 
 export type ShrimpProductSumAggregateInputType = {
   smallPrice?: true
   mediumPrice?: true
   adultPrice?: true
+  stockQuantity?: true
 }
 
 export type ShrimpProductMinAggregateInputType = {
@@ -112,6 +119,7 @@ export type ShrimpProductMinAggregateInputType = {
   smallPrice?: true
   mediumPrice?: true
   adultPrice?: true
+  stockQuantity?: true
   isActive?: true
   image?: true
   imageData?: true
@@ -129,6 +137,7 @@ export type ShrimpProductMaxAggregateInputType = {
   smallPrice?: true
   mediumPrice?: true
   adultPrice?: true
+  stockQuantity?: true
   isActive?: true
   image?: true
   imageData?: true
@@ -146,6 +155,7 @@ export type ShrimpProductCountAggregateInputType = {
   smallPrice?: true
   mediumPrice?: true
   adultPrice?: true
+  stockQuantity?: true
   isActive?: true
   image?: true
   imageData?: true
@@ -250,6 +260,7 @@ export type ShrimpProductGroupByOutputType = {
   smallPrice: number
   mediumPrice: number
   adultPrice: number
+  stockQuantity: number
   isActive: boolean
   image: string | null
   imageData: runtime.Bytes | null
@@ -290,6 +301,7 @@ export type ShrimpProductWhereInput = {
   smallPrice?: Prisma.IntFilter<"ShrimpProduct"> | number
   mediumPrice?: Prisma.IntFilter<"ShrimpProduct"> | number
   adultPrice?: Prisma.IntFilter<"ShrimpProduct"> | number
+  stockQuantity?: Prisma.IntFilter<"ShrimpProduct"> | number
   isActive?: Prisma.BoolFilter<"ShrimpProduct"> | boolean
   image?: Prisma.StringNullableFilter<"ShrimpProduct"> | string | null
   imageData?: Prisma.BytesNullableFilter<"ShrimpProduct"> | runtime.Bytes | null
@@ -297,6 +309,7 @@ export type ShrimpProductWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"ShrimpProduct"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ShrimpProduct"> | Date | string
   cartItems?: Prisma.ShrimpCartItemListRelationFilter
+  gallery?: Prisma.ShrimpProductImageListRelationFilter
 }
 
 export type ShrimpProductOrderByWithRelationInput = {
@@ -308,6 +321,7 @@ export type ShrimpProductOrderByWithRelationInput = {
   smallPrice?: Prisma.SortOrder
   mediumPrice?: Prisma.SortOrder
   adultPrice?: Prisma.SortOrder
+  stockQuantity?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   image?: Prisma.SortOrderInput | Prisma.SortOrder
   imageData?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -315,6 +329,7 @@ export type ShrimpProductOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   cartItems?: Prisma.ShrimpCartItemOrderByRelationAggregateInput
+  gallery?: Prisma.ShrimpProductImageOrderByRelationAggregateInput
 }
 
 export type ShrimpProductWhereUniqueInput = Prisma.AtLeast<{
@@ -329,6 +344,7 @@ export type ShrimpProductWhereUniqueInput = Prisma.AtLeast<{
   smallPrice?: Prisma.IntFilter<"ShrimpProduct"> | number
   mediumPrice?: Prisma.IntFilter<"ShrimpProduct"> | number
   adultPrice?: Prisma.IntFilter<"ShrimpProduct"> | number
+  stockQuantity?: Prisma.IntFilter<"ShrimpProduct"> | number
   isActive?: Prisma.BoolFilter<"ShrimpProduct"> | boolean
   image?: Prisma.StringNullableFilter<"ShrimpProduct"> | string | null
   imageData?: Prisma.BytesNullableFilter<"ShrimpProduct"> | runtime.Bytes | null
@@ -336,6 +352,7 @@ export type ShrimpProductWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"ShrimpProduct"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ShrimpProduct"> | Date | string
   cartItems?: Prisma.ShrimpCartItemListRelationFilter
+  gallery?: Prisma.ShrimpProductImageListRelationFilter
 }, "id">
 
 export type ShrimpProductOrderByWithAggregationInput = {
@@ -347,6 +364,7 @@ export type ShrimpProductOrderByWithAggregationInput = {
   smallPrice?: Prisma.SortOrder
   mediumPrice?: Prisma.SortOrder
   adultPrice?: Prisma.SortOrder
+  stockQuantity?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   image?: Prisma.SortOrderInput | Prisma.SortOrder
   imageData?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -372,6 +390,7 @@ export type ShrimpProductScalarWhereWithAggregatesInput = {
   smallPrice?: Prisma.IntWithAggregatesFilter<"ShrimpProduct"> | number
   mediumPrice?: Prisma.IntWithAggregatesFilter<"ShrimpProduct"> | number
   adultPrice?: Prisma.IntWithAggregatesFilter<"ShrimpProduct"> | number
+  stockQuantity?: Prisma.IntWithAggregatesFilter<"ShrimpProduct"> | number
   isActive?: Prisma.BoolWithAggregatesFilter<"ShrimpProduct"> | boolean
   image?: Prisma.StringNullableWithAggregatesFilter<"ShrimpProduct"> | string | null
   imageData?: Prisma.BytesNullableWithAggregatesFilter<"ShrimpProduct"> | runtime.Bytes | null
@@ -389,6 +408,7 @@ export type ShrimpProductCreateInput = {
   smallPrice: number
   mediumPrice: number
   adultPrice: number
+  stockQuantity?: number
   isActive?: boolean
   image?: string | null
   imageData?: runtime.Bytes | null
@@ -396,6 +416,7 @@ export type ShrimpProductCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   cartItems?: Prisma.ShrimpCartItemCreateNestedManyWithoutProductInput
+  gallery?: Prisma.ShrimpProductImageCreateNestedManyWithoutProductInput
 }
 
 export type ShrimpProductUncheckedCreateInput = {
@@ -407,6 +428,7 @@ export type ShrimpProductUncheckedCreateInput = {
   smallPrice: number
   mediumPrice: number
   adultPrice: number
+  stockQuantity?: number
   isActive?: boolean
   image?: string | null
   imageData?: runtime.Bytes | null
@@ -414,6 +436,7 @@ export type ShrimpProductUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   cartItems?: Prisma.ShrimpCartItemUncheckedCreateNestedManyWithoutProductInput
+  gallery?: Prisma.ShrimpProductImageUncheckedCreateNestedManyWithoutProductInput
 }
 
 export type ShrimpProductUpdateInput = {
@@ -425,6 +448,7 @@ export type ShrimpProductUpdateInput = {
   smallPrice?: Prisma.IntFieldUpdateOperationsInput | number
   mediumPrice?: Prisma.IntFieldUpdateOperationsInput | number
   adultPrice?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQuantity?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   imageData?: Prisma.NullableBytesFieldUpdateOperationsInput | runtime.Bytes | null
@@ -432,6 +456,7 @@ export type ShrimpProductUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cartItems?: Prisma.ShrimpCartItemUpdateManyWithoutProductNestedInput
+  gallery?: Prisma.ShrimpProductImageUpdateManyWithoutProductNestedInput
 }
 
 export type ShrimpProductUncheckedUpdateInput = {
@@ -443,6 +468,7 @@ export type ShrimpProductUncheckedUpdateInput = {
   smallPrice?: Prisma.IntFieldUpdateOperationsInput | number
   mediumPrice?: Prisma.IntFieldUpdateOperationsInput | number
   adultPrice?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQuantity?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   imageData?: Prisma.NullableBytesFieldUpdateOperationsInput | runtime.Bytes | null
@@ -450,6 +476,7 @@ export type ShrimpProductUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cartItems?: Prisma.ShrimpCartItemUncheckedUpdateManyWithoutProductNestedInput
+  gallery?: Prisma.ShrimpProductImageUncheckedUpdateManyWithoutProductNestedInput
 }
 
 export type ShrimpProductCreateManyInput = {
@@ -461,6 +488,7 @@ export type ShrimpProductCreateManyInput = {
   smallPrice: number
   mediumPrice: number
   adultPrice: number
+  stockQuantity?: number
   isActive?: boolean
   image?: string | null
   imageData?: runtime.Bytes | null
@@ -478,6 +506,7 @@ export type ShrimpProductUpdateManyMutationInput = {
   smallPrice?: Prisma.IntFieldUpdateOperationsInput | number
   mediumPrice?: Prisma.IntFieldUpdateOperationsInput | number
   adultPrice?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQuantity?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   imageData?: Prisma.NullableBytesFieldUpdateOperationsInput | runtime.Bytes | null
@@ -495,6 +524,7 @@ export type ShrimpProductUncheckedUpdateManyInput = {
   smallPrice?: Prisma.IntFieldUpdateOperationsInput | number
   mediumPrice?: Prisma.IntFieldUpdateOperationsInput | number
   adultPrice?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQuantity?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   imageData?: Prisma.NullableBytesFieldUpdateOperationsInput | runtime.Bytes | null
@@ -512,6 +542,7 @@ export type ShrimpProductCountOrderByAggregateInput = {
   smallPrice?: Prisma.SortOrder
   mediumPrice?: Prisma.SortOrder
   adultPrice?: Prisma.SortOrder
+  stockQuantity?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   image?: Prisma.SortOrder
   imageData?: Prisma.SortOrder
@@ -524,6 +555,7 @@ export type ShrimpProductAvgOrderByAggregateInput = {
   smallPrice?: Prisma.SortOrder
   mediumPrice?: Prisma.SortOrder
   adultPrice?: Prisma.SortOrder
+  stockQuantity?: Prisma.SortOrder
 }
 
 export type ShrimpProductMaxOrderByAggregateInput = {
@@ -535,6 +567,7 @@ export type ShrimpProductMaxOrderByAggregateInput = {
   smallPrice?: Prisma.SortOrder
   mediumPrice?: Prisma.SortOrder
   adultPrice?: Prisma.SortOrder
+  stockQuantity?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   image?: Prisma.SortOrder
   imageData?: Prisma.SortOrder
@@ -552,6 +585,7 @@ export type ShrimpProductMinOrderByAggregateInput = {
   smallPrice?: Prisma.SortOrder
   mediumPrice?: Prisma.SortOrder
   adultPrice?: Prisma.SortOrder
+  stockQuantity?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   image?: Prisma.SortOrder
   imageData?: Prisma.SortOrder
@@ -564,6 +598,7 @@ export type ShrimpProductSumOrderByAggregateInput = {
   smallPrice?: Prisma.SortOrder
   mediumPrice?: Prisma.SortOrder
   adultPrice?: Prisma.SortOrder
+  stockQuantity?: Prisma.SortOrder
 }
 
 export type ShrimpProductScalarRelationFilter = {
@@ -583,6 +618,20 @@ export type NullableBytesFieldUpdateOperationsInput = {
   set?: runtime.Bytes | null
 }
 
+export type ShrimpProductCreateNestedOneWithoutGalleryInput = {
+  create?: Prisma.XOR<Prisma.ShrimpProductCreateWithoutGalleryInput, Prisma.ShrimpProductUncheckedCreateWithoutGalleryInput>
+  connectOrCreate?: Prisma.ShrimpProductCreateOrConnectWithoutGalleryInput
+  connect?: Prisma.ShrimpProductWhereUniqueInput
+}
+
+export type ShrimpProductUpdateOneRequiredWithoutGalleryNestedInput = {
+  create?: Prisma.XOR<Prisma.ShrimpProductCreateWithoutGalleryInput, Prisma.ShrimpProductUncheckedCreateWithoutGalleryInput>
+  connectOrCreate?: Prisma.ShrimpProductCreateOrConnectWithoutGalleryInput
+  upsert?: Prisma.ShrimpProductUpsertWithoutGalleryInput
+  connect?: Prisma.ShrimpProductWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ShrimpProductUpdateToOneWithWhereWithoutGalleryInput, Prisma.ShrimpProductUpdateWithoutGalleryInput>, Prisma.ShrimpProductUncheckedUpdateWithoutGalleryInput>
+}
+
 export type ShrimpProductCreateNestedOneWithoutCartItemsInput = {
   create?: Prisma.XOR<Prisma.ShrimpProductCreateWithoutCartItemsInput, Prisma.ShrimpProductUncheckedCreateWithoutCartItemsInput>
   connectOrCreate?: Prisma.ShrimpProductCreateOrConnectWithoutCartItemsInput
@@ -597,6 +646,98 @@ export type ShrimpProductUpdateOneRequiredWithoutCartItemsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ShrimpProductUpdateToOneWithWhereWithoutCartItemsInput, Prisma.ShrimpProductUpdateWithoutCartItemsInput>, Prisma.ShrimpProductUncheckedUpdateWithoutCartItemsInput>
 }
 
+export type ShrimpProductCreateWithoutGalleryInput = {
+  id: string
+  name: string
+  scientificName: string
+  description?: string
+  unit: string
+  smallPrice: number
+  mediumPrice: number
+  adultPrice: number
+  stockQuantity?: number
+  isActive?: boolean
+  image?: string | null
+  imageData?: runtime.Bytes | null
+  imageMime?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  cartItems?: Prisma.ShrimpCartItemCreateNestedManyWithoutProductInput
+}
+
+export type ShrimpProductUncheckedCreateWithoutGalleryInput = {
+  id: string
+  name: string
+  scientificName: string
+  description?: string
+  unit: string
+  smallPrice: number
+  mediumPrice: number
+  adultPrice: number
+  stockQuantity?: number
+  isActive?: boolean
+  image?: string | null
+  imageData?: runtime.Bytes | null
+  imageMime?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  cartItems?: Prisma.ShrimpCartItemUncheckedCreateNestedManyWithoutProductInput
+}
+
+export type ShrimpProductCreateOrConnectWithoutGalleryInput = {
+  where: Prisma.ShrimpProductWhereUniqueInput
+  create: Prisma.XOR<Prisma.ShrimpProductCreateWithoutGalleryInput, Prisma.ShrimpProductUncheckedCreateWithoutGalleryInput>
+}
+
+export type ShrimpProductUpsertWithoutGalleryInput = {
+  update: Prisma.XOR<Prisma.ShrimpProductUpdateWithoutGalleryInput, Prisma.ShrimpProductUncheckedUpdateWithoutGalleryInput>
+  create: Prisma.XOR<Prisma.ShrimpProductCreateWithoutGalleryInput, Prisma.ShrimpProductUncheckedCreateWithoutGalleryInput>
+  where?: Prisma.ShrimpProductWhereInput
+}
+
+export type ShrimpProductUpdateToOneWithWhereWithoutGalleryInput = {
+  where?: Prisma.ShrimpProductWhereInput
+  data: Prisma.XOR<Prisma.ShrimpProductUpdateWithoutGalleryInput, Prisma.ShrimpProductUncheckedUpdateWithoutGalleryInput>
+}
+
+export type ShrimpProductUpdateWithoutGalleryInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  scientificName?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  unit?: Prisma.StringFieldUpdateOperationsInput | string
+  smallPrice?: Prisma.IntFieldUpdateOperationsInput | number
+  mediumPrice?: Prisma.IntFieldUpdateOperationsInput | number
+  adultPrice?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQuantity?: Prisma.IntFieldUpdateOperationsInput | number
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  imageData?: Prisma.NullableBytesFieldUpdateOperationsInput | runtime.Bytes | null
+  imageMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  cartItems?: Prisma.ShrimpCartItemUpdateManyWithoutProductNestedInput
+}
+
+export type ShrimpProductUncheckedUpdateWithoutGalleryInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  scientificName?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  unit?: Prisma.StringFieldUpdateOperationsInput | string
+  smallPrice?: Prisma.IntFieldUpdateOperationsInput | number
+  mediumPrice?: Prisma.IntFieldUpdateOperationsInput | number
+  adultPrice?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQuantity?: Prisma.IntFieldUpdateOperationsInput | number
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  imageData?: Prisma.NullableBytesFieldUpdateOperationsInput | runtime.Bytes | null
+  imageMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  cartItems?: Prisma.ShrimpCartItemUncheckedUpdateManyWithoutProductNestedInput
+}
+
 export type ShrimpProductCreateWithoutCartItemsInput = {
   id: string
   name: string
@@ -606,12 +747,14 @@ export type ShrimpProductCreateWithoutCartItemsInput = {
   smallPrice: number
   mediumPrice: number
   adultPrice: number
+  stockQuantity?: number
   isActive?: boolean
   image?: string | null
   imageData?: runtime.Bytes | null
   imageMime?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  gallery?: Prisma.ShrimpProductImageCreateNestedManyWithoutProductInput
 }
 
 export type ShrimpProductUncheckedCreateWithoutCartItemsInput = {
@@ -623,12 +766,14 @@ export type ShrimpProductUncheckedCreateWithoutCartItemsInput = {
   smallPrice: number
   mediumPrice: number
   adultPrice: number
+  stockQuantity?: number
   isActive?: boolean
   image?: string | null
   imageData?: runtime.Bytes | null
   imageMime?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  gallery?: Prisma.ShrimpProductImageUncheckedCreateNestedManyWithoutProductInput
 }
 
 export type ShrimpProductCreateOrConnectWithoutCartItemsInput = {
@@ -656,12 +801,14 @@ export type ShrimpProductUpdateWithoutCartItemsInput = {
   smallPrice?: Prisma.IntFieldUpdateOperationsInput | number
   mediumPrice?: Prisma.IntFieldUpdateOperationsInput | number
   adultPrice?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQuantity?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   imageData?: Prisma.NullableBytesFieldUpdateOperationsInput | runtime.Bytes | null
   imageMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  gallery?: Prisma.ShrimpProductImageUpdateManyWithoutProductNestedInput
 }
 
 export type ShrimpProductUncheckedUpdateWithoutCartItemsInput = {
@@ -673,12 +820,14 @@ export type ShrimpProductUncheckedUpdateWithoutCartItemsInput = {
   smallPrice?: Prisma.IntFieldUpdateOperationsInput | number
   mediumPrice?: Prisma.IntFieldUpdateOperationsInput | number
   adultPrice?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQuantity?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   imageData?: Prisma.NullableBytesFieldUpdateOperationsInput | runtime.Bytes | null
   imageMime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  gallery?: Prisma.ShrimpProductImageUncheckedUpdateManyWithoutProductNestedInput
 }
 
 
@@ -688,10 +837,12 @@ export type ShrimpProductUncheckedUpdateWithoutCartItemsInput = {
 
 export type ShrimpProductCountOutputType = {
   cartItems: number
+  gallery: number
 }
 
 export type ShrimpProductCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   cartItems?: boolean | ShrimpProductCountOutputTypeCountCartItemsArgs
+  gallery?: boolean | ShrimpProductCountOutputTypeCountGalleryArgs
 }
 
 /**
@@ -711,6 +862,13 @@ export type ShrimpProductCountOutputTypeCountCartItemsArgs<ExtArgs extends runti
   where?: Prisma.ShrimpCartItemWhereInput
 }
 
+/**
+ * ShrimpProductCountOutputType without action
+ */
+export type ShrimpProductCountOutputTypeCountGalleryArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ShrimpProductImageWhereInput
+}
+
 
 export type ShrimpProductSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -721,6 +879,7 @@ export type ShrimpProductSelect<ExtArgs extends runtime.Types.Extensions.Interna
   smallPrice?: boolean
   mediumPrice?: boolean
   adultPrice?: boolean
+  stockQuantity?: boolean
   isActive?: boolean
   image?: boolean
   imageData?: boolean
@@ -728,6 +887,7 @@ export type ShrimpProductSelect<ExtArgs extends runtime.Types.Extensions.Interna
   createdAt?: boolean
   updatedAt?: boolean
   cartItems?: boolean | Prisma.ShrimpProduct$cartItemsArgs<ExtArgs>
+  gallery?: boolean | Prisma.ShrimpProduct$galleryArgs<ExtArgs>
   _count?: boolean | Prisma.ShrimpProductCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["shrimpProduct"]>
 
@@ -740,6 +900,7 @@ export type ShrimpProductSelectCreateManyAndReturn<ExtArgs extends runtime.Types
   smallPrice?: boolean
   mediumPrice?: boolean
   adultPrice?: boolean
+  stockQuantity?: boolean
   isActive?: boolean
   image?: boolean
   imageData?: boolean
@@ -757,6 +918,7 @@ export type ShrimpProductSelectUpdateManyAndReturn<ExtArgs extends runtime.Types
   smallPrice?: boolean
   mediumPrice?: boolean
   adultPrice?: boolean
+  stockQuantity?: boolean
   isActive?: boolean
   image?: boolean
   imageData?: boolean
@@ -774,6 +936,7 @@ export type ShrimpProductSelectScalar = {
   smallPrice?: boolean
   mediumPrice?: boolean
   adultPrice?: boolean
+  stockQuantity?: boolean
   isActive?: boolean
   image?: boolean
   imageData?: boolean
@@ -782,9 +945,10 @@ export type ShrimpProductSelectScalar = {
   updatedAt?: boolean
 }
 
-export type ShrimpProductOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "scientificName" | "description" | "unit" | "smallPrice" | "mediumPrice" | "adultPrice" | "isActive" | "image" | "imageData" | "imageMime" | "createdAt" | "updatedAt", ExtArgs["result"]["shrimpProduct"]>
+export type ShrimpProductOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "scientificName" | "description" | "unit" | "smallPrice" | "mediumPrice" | "adultPrice" | "stockQuantity" | "isActive" | "image" | "imageData" | "imageMime" | "createdAt" | "updatedAt", ExtArgs["result"]["shrimpProduct"]>
 export type ShrimpProductInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   cartItems?: boolean | Prisma.ShrimpProduct$cartItemsArgs<ExtArgs>
+  gallery?: boolean | Prisma.ShrimpProduct$galleryArgs<ExtArgs>
   _count?: boolean | Prisma.ShrimpProductCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ShrimpProductIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -794,6 +958,7 @@ export type $ShrimpProductPayload<ExtArgs extends runtime.Types.Extensions.Inter
   name: "ShrimpProduct"
   objects: {
     cartItems: Prisma.$ShrimpCartItemPayload<ExtArgs>[]
+    gallery: Prisma.$ShrimpProductImagePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -804,6 +969,7 @@ export type $ShrimpProductPayload<ExtArgs extends runtime.Types.Extensions.Inter
     smallPrice: number
     mediumPrice: number
     adultPrice: number
+    stockQuantity: number
     isActive: boolean
     image: string | null
     imageData: runtime.Bytes | null
@@ -1205,6 +1371,7 @@ readonly fields: ShrimpProductFieldRefs;
 export interface Prisma__ShrimpProductClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   cartItems<T extends Prisma.ShrimpProduct$cartItemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ShrimpProduct$cartItemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ShrimpCartItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  gallery<T extends Prisma.ShrimpProduct$galleryArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ShrimpProduct$galleryArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ShrimpProductImagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1242,6 +1409,7 @@ export interface ShrimpProductFieldRefs {
   readonly smallPrice: Prisma.FieldRef<"ShrimpProduct", 'Int'>
   readonly mediumPrice: Prisma.FieldRef<"ShrimpProduct", 'Int'>
   readonly adultPrice: Prisma.FieldRef<"ShrimpProduct", 'Int'>
+  readonly stockQuantity: Prisma.FieldRef<"ShrimpProduct", 'Int'>
   readonly isActive: Prisma.FieldRef<"ShrimpProduct", 'Boolean'>
   readonly image: Prisma.FieldRef<"ShrimpProduct", 'String'>
   readonly imageData: Prisma.FieldRef<"ShrimpProduct", 'Bytes'>
@@ -1662,6 +1830,30 @@ export type ShrimpProduct$cartItemsArgs<ExtArgs extends runtime.Types.Extensions
   take?: number
   skip?: number
   distinct?: Prisma.ShrimpCartItemScalarFieldEnum | Prisma.ShrimpCartItemScalarFieldEnum[]
+}
+
+/**
+ * ShrimpProduct.gallery
+ */
+export type ShrimpProduct$galleryArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ShrimpProductImage
+   */
+  select?: Prisma.ShrimpProductImageSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ShrimpProductImage
+   */
+  omit?: Prisma.ShrimpProductImageOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ShrimpProductImageInclude<ExtArgs> | null
+  where?: Prisma.ShrimpProductImageWhereInput
+  orderBy?: Prisma.ShrimpProductImageOrderByWithRelationInput | Prisma.ShrimpProductImageOrderByWithRelationInput[]
+  cursor?: Prisma.ShrimpProductImageWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ShrimpProductImageScalarFieldEnum | Prisma.ShrimpProductImageScalarFieldEnum[]
 }
 
 /**

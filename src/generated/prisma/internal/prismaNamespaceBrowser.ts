@@ -53,6 +53,7 @@ export const AnyNull = runtime.AnyNull
 export const ModelName = {
   User: 'User',
   ShrimpProduct: 'ShrimpProduct',
+  ShrimpProductImage: 'ShrimpProductImage',
   ShrimpCartItem: 'ShrimpCartItem',
   ShopDeliverySettings: 'ShopDeliverySettings',
   ShrimpOrder: 'ShrimpOrder',
@@ -112,6 +113,7 @@ export const ShrimpProductScalarFieldEnum = {
   smallPrice: 'smallPrice',
   mediumPrice: 'mediumPrice',
   adultPrice: 'adultPrice',
+  stockQuantity: 'stockQuantity',
   isActive: 'isActive',
   image: 'image',
   imageData: 'imageData',
@@ -121,6 +123,17 @@ export const ShrimpProductScalarFieldEnum = {
 } as const
 
 export type ShrimpProductScalarFieldEnum = (typeof ShrimpProductScalarFieldEnum)[keyof typeof ShrimpProductScalarFieldEnum]
+
+
+export const ShrimpProductImageScalarFieldEnum = {
+  productId: 'productId',
+  slot: 'slot',
+  imageData: 'imageData',
+  imageMime: 'imageMime',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ShrimpProductImageScalarFieldEnum = (typeof ShrimpProductImageScalarFieldEnum)[keyof typeof ShrimpProductImageScalarFieldEnum]
 
 
 export const ShrimpCartItemScalarFieldEnum = {

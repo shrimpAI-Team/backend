@@ -3,6 +3,7 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
+  IsOptional,
   IsString,
   Matches,
   Max,
@@ -45,9 +46,20 @@ export class SaveShopProductDto {
   @Max(10000000)
   adultPrice: number;
 
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(1000000)
+  stockQuantity?: number;
+
   @Transform(({ value }) =>
     value === 'true' ? true : value === 'false' ? false : value,
   )
   @IsBoolean()
   isActive: boolean;
+
+  @IsOptional()
+  @Matches(/^[1-3](,[1-3]){0,2}$/)
+  removeGallerySlots?: string;
 }

@@ -11,6 +11,17 @@ import { PrismaService } from '../shared/prisma/prisma.service';
 import { initialShrimpProducts, sizes } from './shop.catalog';
 import { SaveShopProductDto } from './shop-products.dto';
 
+export const gallerySlots = [1, 2, 3] as const;
+const bundledGalleryProducts = new Set([
+  'tep_kieng',
+  'the_chan_trang',
+  'tom_cang_xanh',
+  'tom_dat',
+  'tom_hum',
+  'tom_su',
+  'tom_tit',
+]);
+
 const productSelect = {
   id: true,
   name: true,
@@ -20,9 +31,11 @@ const productSelect = {
   smallPrice: true,
   mediumPrice: true,
   adultPrice: true,
+  stockQuantity: true,
   isActive: true,
   image: true,
   imageMime: true,
+  gallery: { select: { slot: true, imageMime: true, updatedAt: true } },
   updatedAt: true,
 } satisfies Prisma.ShrimpProductSelect;
 
@@ -34,6 +47,7 @@ function toProduct(row: ProductRow) {
   const {
     imageMime,
     image,
+    gallery,
     smallPrice,
     mediumPrice,
     adultPrice,
@@ -46,6 +60,16 @@ function toProduct(row: ProductRow) {
     image: imageMime
       ? `/shrimp-shop/images/${row.id}?v=${updatedAt.getTime()}`
       : image,
+    gallery: gallerySlots.flatMap((slot) => {
+      const saved = gallery.find((entry) => entry.slot === slot);
+      const url = saved
+        ? saved.imageMime &&
+          `/shrimp-shop/images/${row.id}/${slot}?v=${saved.updatedAt.getTime()}`
+        : bundledGalleryProducts.has(row.id)
+          ? `/products/${row.id}-detail-${slot}.jpg`
+          : undefined;
+      return url ? [{ slot, url }] : [];
+    }),
     variants: sizes.map((size, index) => ({ size, price: prices[index] })),
   };
 }
@@ -65,8 +89,7 @@ export interface ShopImageUpload {
   mimetype: string;
 }
 
-function uploadedImage(file?: ShopImageUpload) {
-  if (!file) return {};
+function uploadedImage(file: ShopImageUpload) {
   const { buffer } = file;
   const isJpeg = buffer.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]));
   const isPng = buffer
@@ -111,7 +134,11 @@ export class ShopProductsService implements OnModuleInit {
     return rows.map(toProduct);
   }
 
-  async save(dto: SaveShopProductDto, file?: ShopImageUpload, id?: string) {
+  async save(
+    { removeGallerySlots, ...dto }: SaveShopProductDto,
+    files: Record<string, ShopImageUpload[]> = {},
+    id?: string,
+  ) {
     const name = dto.name.trim();
     const scientificName = dto.scientificName.trim();
     const normalized = slug(`${name} ${scientificName}`);
@@ -126,21 +153,49 @@ export class ShopProductsService implements OnModuleInit {
     }
     const data = {
       ...dto,
+      stockQuantity: dto.stockQuantity ?? undefined,
       name,
       scientificName,
       description: dto.description.trim(),
-      ...uploadedImage(file),
+      ...(files.image?.[0] ? uploadedImage(files.image[0]) : {}),
     };
+    const removed = new Set(removeGallerySlots?.split(',').map(Number));
+    const gallery =
+      gallerySlots.flatMap<Prisma.ShrimpProductImageCreateWithoutProductInput>(
+        (slot) => {
+          const file = files[`gallery${slot}`]?.[0];
+          if (file) return [{ slot, ...uploadedImage(file) }];
+          // A cleared slot also suppresses any bundled photo for that slot.
+          return removed.has(slot)
+            ? [{ slot, imageData: null, imageMime: null }]
+            : [];
+        },
+      );
     try {
       const row = id
         ? await this.prisma.shrimpProduct.update({
             where: { id },
-            data,
+            data: {
+              ...data,
+              gallery: {
+                upsert: gallery.map((entry) => ({
+                  where: {
+                    productId_slot: { productId: id, slot: entry.slot },
+                  },
+                  create: entry,
+                  update: {
+                    imageData: entry.imageData,
+                    imageMime: entry.imageMime,
+                  },
+                })),
+              },
+            },
             select: productSelect,
           })
         : await this.prisma.shrimpProduct.create({
             data: {
               ...data,
+              gallery: { create: gallery },
               id: `${slug(name).slice(0, 22) || 'tom'}_${randomBytes(4).toString('hex')}`,
             },
             select: productSelect,
@@ -157,11 +212,15 @@ export class ShopProductsService implements OnModuleInit {
     }
   }
 
-  async image(id: string) {
-    const product = await this.prisma.shrimpProduct.findUnique({
-      where: { id },
-      select: { imageData: true, imageMime: true },
-    });
+  async image(id: string, slot?: number) {
+    const select = { imageData: true, imageMime: true } as const;
+    const product =
+      slot === undefined
+        ? await this.prisma.shrimpProduct.findUnique({ where: { id }, select })
+        : await this.prisma.shrimpProductImage.findUnique({
+            where: { productId_slot: { productId: id, slot } },
+            select,
+          });
     if (!product?.imageData || !product.imageMime) {
       throw new NotFoundException('Không tìm thấy ảnh sản phẩm.');
     }
