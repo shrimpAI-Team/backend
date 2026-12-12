@@ -12,6 +12,7 @@ import { ShrimpAnalysisModule } from './routes/shrimp-analysis/shrimp-analysis.m
 import { ChatModule } from './routes/chat/chat.module';
 import { AdminModule } from './routes/admin/admin.module';
 import { PondsModule } from './routes/ponds/ponds.module';
+import { ShrimpShopModule } from './routes/shop/shop.module';
 import { JwtAuthGuard } from './routes/shared/guards/jwt-auth.guard';
 import { RolesGuard } from './routes/shared/guards/roles.guard';
 import { DeviceMiddleware } from './routes/shared/middleware/device.middleware';
@@ -28,6 +29,7 @@ import { DeviceMiddleware } from './routes/shared/middleware/device.middleware';
     ChatModule,
     AdminModule,
     PondsModule,
+    ShrimpShopModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

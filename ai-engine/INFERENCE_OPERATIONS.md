@@ -63,5 +63,69 @@ override if it would bypass the restored file. Keep the uncertainty behavior.
 ```
 
 Next data work: expert label review; new real-camera samples; targeted coverage
-of freshwater prawns and Metapenaeus; and negative/non-shrimp examples. Detection,
-segmentation and calibrated physical measurement are separate later stages.
+of freshwater prawns and Metapenaeus; and negative/non-shrimp examples.
+
+## Multiple species in one photo
+
+The scanner's group mode calls `POST /shrimp-analysis/analyze?mode=group` once.
+The engine locates individual shrimp bodies, then applies the existing species
+classifier and its confidence threshold to each crop. Box coordinates follow
+the EXIF-oriented original. If a first pass produces no species labels on a
+photo with a longest side below 1600 pixels, the worker scales it proportionally
+to 1600 pixels and retries once. A definitive no-shrimp result skips the retry.
+The group request allows up to 120 seconds for both passes. Images at least
+960 pixels along either axis can get up to eight additional overlapping scans.
+When at least three large regions
+make up half or more of the full-frame proposals, the worker scans alternate
+full-frame views with different orientation and contrast to keep close-up bodies
+in view. The worker compares segmented body outlines across views and checks
+loose boxes with a crop that softens surrounding detail. The checkboxes filter
+the results in the browser. The close-up workflow requires no specific tray color.
+
+Close-ups can also use the optional [Imageomics BioCLIP](https://huggingface.co/imageomics/bioclip)
+verifier. It checks three views of each crop and can revise a label to tiger shrimp
+or giant freshwater prawn when the views agree and the score is high. Unidentified
+bodies get a second check with a slightly tighter crop. The existing classifier
+supplies the other groups. Prepare the vision-only checkpoint once with
+`pip install open_clip_torch` and
+`python scripts/export_group_species_verifier.py models/bioclip/group_species_verifier.pt`.
+Inference loads this local checkpoint with PyTorch. Use `SHRIMP_GROUP_VERIFIER_PATH`
+for another path or `SHRIMP_GROUP_VERIFIER=0` to disable it.
+
+Overlapping boxes and unresolved group scans can use Grounding DINO Tiny to
+propose new body crops. The existing shrimp classifier assigns species labels.
+Install the Python requirements and populate the cache once from `ai-engine`,
+using the same account as the Python worker.
+
+```powershell
+python -c "from huggingface_hub import snapshot_download; from scripts.group_localizer import MODEL_ID, MODEL_REVISION; snapshot_download(MODEL_ID, revision=MODEL_REVISION, allow_patterns=['*.json', '*.txt', 'model.safetensors'])"
+```
+
+The download is approximately 690 MB. Inference uses only cached files. When
+the original scan finds no labels, classification of the original crop also
+requires a body mask and checks for conflicting species labels with BioCLIP.
+The worker uses its regular scan when the localizer cache is missing or
+`SHRIMP_GROUP_LOCALIZER=0` is set.
+
+For crowded photos, the worker can retry unresolved crops after isolating the
+foreground with MobileSAM. Put the checkpoint in `models/mobile_sam.pt`:
+
+```powershell
+curl.exe -fL https://github.com/ultralytics/assets/releases/download/v8.4.0/mobile_sam.pt -o models/mobile_sam.pt
+```
+
+An added species label requires agreement across the masked classifier views
+and a positive BioCLIP confirmation. The worker skips this retry if either
+checkpoint is missing.
+
+When a crowded scan labels only one or two bodies and still has unresolved
+regions, the worker also scans the center at a closer scale. It adds only
+previously uncounted regions that are visible in the mirrored crop and have
+matching species labels from the aligned body and its tight source crop.
+
+The group worker expects the local `models/segmentation_eight_v5/training/weights/best.pt`
+checkpoint by default. For a deployment with the weights stored separately, set
+`SHRIMP_GROUP_MODEL_PATH` to its absolute path or a path relative to `ai-engine`.
+Set it in the Python worker environment and in the NestJS environment if it can
+launch the Python script as a fallback. The checkpoint is experimental, and
+crowded or overlapping shrimp may be missed or assigned the wrong group.

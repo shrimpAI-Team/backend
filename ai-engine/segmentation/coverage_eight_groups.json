@@ -1,0 +1,45 @@
+{
+  "real_positive_images_by_legacy_species_hint": {
+    "the_chan_trang": {
+      "train": 11,
+      "val": 1,
+      "test": 0
+    },
+    "tom_su": {
+      "train": 7,
+      "val": 1,
+      "test": 1
+    },
+    "tom_cang_xanh": {
+      "train": 5,
+      "val": 3,
+      "test": 4
+    },
+    "tom_hum": {
+      "train": 0,
+      "val": 0,
+      "test": 0
+    },
+    "tom_tit": {
+      "train": 0,
+      "val": 0,
+      "test": 0
+    },
+    "tom_dat": {
+      "train": 0,
+      "val": 0,
+      "test": 0
+    },
+    "tom_hum_dat": {
+      "train": 0,
+      "val": 0,
+      "test": 0
+    },
+    "tep_kieng": {
+      "train": 0,
+      "val": 0,
+      "test": 0
+    }
+  },
+  "note": "Species hints are not expert-verified labels; synthetic/negative images excluded. Single generic mask class does not establish coverage of all eight groups."
+}

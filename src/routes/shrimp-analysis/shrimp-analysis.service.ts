@@ -3,12 +3,17 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
 import { spawn } from 'child_process';
+import { randomUUID } from 'crypto';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import {
   ShrimpResultDto,
+  ShrimpDetectionDto,
+  ShrimpGroupResultDto,
   ShrimpHistoryFilterDto,
   ShrimpHistoryResponseDto,
 } from './dto/shrimp-result.dto';
+
+const GROUP_SCAN_TIMEOUT_MS = 120_000;
 
 export interface UploadedFileParam {
   buffer: Buffer;
@@ -77,15 +82,7 @@ export class ShrimpAnalysisService {
 
     // 1. Thử gọi FastAPI microservice (port 8000)
     try {
-      const blob = new Blob([new Uint8Array(file.buffer)], { type: file.mimetype || 'image/jpeg' });
-      const formData = new FormData();
-      formData.append('file', blob, file.originalname || 'shrimp.jpg');
-
-      const response = await fetch(`${this.pythonApiUrl}/predict`, {
-        method: 'POST',
-        body: formData,
-        signal: AbortSignal.timeout(15000),
-      });
+      const response = await this.requestPython(file, 'predict', 15000);
 
       if (response.ok) {
         const data = (await response.json()) as any;
@@ -185,6 +182,65 @@ export class ShrimpAnalysisService {
     }
 
     return rawResult;
+  }
+
+  private requestPython(file: UploadedFileParam, endpoint: string, timeout: number) {
+    const blob = new Blob([new Uint8Array(file.buffer)], { type: file.mimetype || 'image/jpeg' });
+    const body = new FormData();
+    body.append('file', blob, file.originalname || 'shrimp.jpg');
+    return fetch(`${this.pythonApiUrl}/${endpoint}`, {
+      method: 'POST', body, signal: AbortSignal.timeout(timeout),
+    });
+  }
+
+  async analyzeGroup(file: UploadedFileParam): Promise<ShrimpGroupResultDto> {
+    try {
+      const response = await this.requestPython(file, 'predict-group', GROUP_SCAN_TIMEOUT_MS);
+      if (response.ok) return this.mapGroupResult(await response.json());
+    } catch {
+      this.logger.debug('Không nhận được kết quả tách cá thể qua FastAPI.');
+    }
+
+    const scriptPath = this.getScriptPath();
+    if (scriptPath) {
+      const imagePath = path.join(os.tmpdir(), `shrimp_group_${randomUUID()}`);
+      try {
+        fs.writeFileSync(imagePath, file.buffer);
+        const data = await this.runPythonScript(
+          this.getPythonPath(), scriptPath, imagePath, ['--group'], GROUP_SCAN_TIMEOUT_MS,
+        );
+        return this.mapGroupResult(data);
+      } catch (error) {
+        this.logger.warn(`Nhận diện nhiều giống tôm thất bại: ${error instanceof Error ? error.message : String(error)}`);
+      } finally {
+        try {
+          fs.rmSync(imagePath, { force: true });
+        } catch (error) {
+          this.logger.warn(`Không thể dọn ảnh tạm: ${String(error)}`);
+        }
+      }
+    }
+
+    throw new ServiceUnavailableException('Chưa thể nhận diện nhiều giống tôm. Vui lòng thử lại sau.');
+  }
+
+  private mapGroupResult(data: any): ShrimpGroupResultDto {
+    if (data?.success !== true || !Array.isArray(data.detections) ||
+        !Number.isSafeInteger(data.unidentified_count) || data.unidentified_count < 0) {
+      throw new Error('Kết quả nhận diện nhiều giống tôm không hợp lệ.');
+    }
+
+    const detections = data.detections.map((detection: any): ShrimpDetectionDto => {
+      const { species_id: speciesId, species, box } = detection ?? {};
+      if (typeof speciesId !== 'string' || !speciesId.trim() || typeof species !== 'string' || !species.trim() ||
+          !Array.isArray(box) || box.length !== 4 ||
+          !box.every((value) => Number.isFinite(value) && value >= 0 && value <= 1) ||
+          box[0] >= box[2] || box[1] >= box[3]) {
+        throw new Error('Vị trí hoặc giống tôm trả về không hợp lệ.');
+      }
+      return { speciesId, species, box: [box[0], box[1], box[2], box[3]] };
+    });
+    return { detections, unidentifiedCount: data.unidentified_count };
   }
 
   /**
@@ -358,6 +414,7 @@ export class ShrimpAnalysisService {
     return {
       success: true,
       identificationStatus: rejected ? 'no_shrimp' : uncertain ? 'uncertain' : 'identified',
+      speciesId: !uncertain && typeof data.class_id === 'string' ? data.class_id : undefined,
       imageContentStatus,
       candidateSpecies,
       classificationThreshold: threshold,
@@ -446,18 +503,20 @@ export class ShrimpAnalysisService {
     return null;
   }
 
-  private runPythonScript(pythonBin: string, scriptPath: string, imagePath: string): Promise<any> {
+  private runPythonScript(
+    pythonBin: string, scriptPath: string, imagePath: string, flags: string[] = [], timeoutMs = 60_000,
+  ): Promise<any> {
     return new Promise((resolve, reject) => {
-      const pyProcess = spawn(pythonBin, [scriptPath, imagePath], { windowsHide: true });
+      const pyProcess = spawn(pythonBin, [scriptPath, imagePath, ...flags], { windowsHide: true });
       const timeout = setTimeout(() => {
         pyProcess.kill();
-        reject(new Error('Quá thời gian chờ mô hình AI (60 giây)'));
-      }, 60000);
+        reject(new Error(`Quá thời gian chờ mô hình AI (${timeoutMs / 1000} giây)`));
+      }, timeoutMs);
       let output = '';
       let error = '';
 
-      pyProcess.stdout.on('data', (data) => {
-        output += data.toString();
+      pyProcess.stdout.setEncoding('utf8').on('data', (data: string) => {
+        output += data;
       });
 
       pyProcess.stderr.on('data', (data) => {

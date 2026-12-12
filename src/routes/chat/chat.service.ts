@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { open } from 'node:fs/promises';
 import { basename, extname, join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { AquacultureExpert } from './aquaculture-expert';
@@ -189,6 +190,7 @@ export class ChatService {
 
     // 3. Xử lý gọi AI qua Google Gemini API
     let aiResponseText = '';
+    let imageReplyFailure = 'Gemini chưa được cấu hình trên máy chủ.';
     const geminiApiKey = this.configService.get<string>('gemini.apiKey');
     const geminiModel = this.configService.get<string>('gemini.model') || 'gemini-2.5-flash-lite';
 
@@ -204,13 +206,16 @@ export class ChatService {
         );
       } catch (geminiErr: any) {
         this.logger.warn(`Lỗi Gemini API: ${geminiErr.message}`);
+        imageReplyFailure = geminiErr instanceof GeminiRequestError
+          ? geminiErr.userMessage
+          : 'Kết nối đến Gemini bị gián đoạn. Vui lòng thử gửi lại ảnh sau.';
       }
     }
 
     // Dự phòng tri thức chuyên gia Thủy sản shrimpAI nếu chưa cấu hình key hoặc có lỗi
     if (!aiResponseText) {
       aiResponseText = attachment
-        ? 'Trợ lý chưa xem được ảnh vì chưa nhận được phản hồi từ Gemini. Vui lòng thử gửi lại ảnh sau.'
+        ? `Trợ lý chưa xem được ảnh. ${imageReplyFailure}`
         : AquacultureExpert.generateResponse(userContent, history);
     }
 
@@ -333,10 +338,13 @@ Quy chuẩn trả lời:
       'gemini-3.5-flash-lite',
       'gemini-flash-lite-latest',
       'gemini-3.1-flash-lite',
+      'gemini-flash-latest',
     ];
     const uniqueModels = [...new Set(modelsToTry)];
 
-    let lastError: any = null;
+    let lastError: unknown;
+    let retried = false;
+    const deadline = Date.now() + 38_000;
 
     for (const model of uniqueModels) {
       try {
@@ -353,30 +361,69 @@ Quy chuẩn trả lời:
           },
         };
 
-        const res = await fetch(url, {
+        const body = JSON.stringify(payload);
+        const request = () => {
+          const remaining = deadline - Date.now();
+          if (remaining <= 0) throw new GeminiRequestError('Gemini request deadline exceeded', 'Gemini phản hồi quá chậm. Vui lòng thử lại sau.');
+          return fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-          body: JSON.stringify(payload),
-          signal: AbortSignal.timeout(30000), // 30s timeout cho model lớn
-        });
+          body,
+          signal: AbortSignal.timeout(Math.min(18_000, remaining)),
+          });
+        };
+        let res = await request();
+        const retryAfter = res.headers.get('retry-after');
+        const waitMs = retryAfter === null ? 1200
+          : /^\d+$/.test(retryAfter) ? Number(retryAfter) * 1000
+          : Date.parse(retryAfter) - Date.now();
+        if ([502, 503, 504, 429].includes(res.status) && !retried
+          && Number.isFinite(waitMs) && waitMs <= 2500 && Date.now() + Math.max(waitMs, 500) + 4000 < deadline
+          && (res.status !== 429 || retryAfter !== null)) {
+          retried = true;
+          await res.body?.cancel();
+          await delay(Math.max(waitMs, 500));
+          res = await request();
+        }
 
         if (!res.ok) {
-          throw new Error(`Google API status ${res.status} (${model})`);
+          const status = res.status;
+          await res.body?.cancel();
+          const userMessage = status === 429 ? 'Gemini đang giới hạn lượt gọi. Vui lòng thử lại sau ít phút.'
+            : status === 401 || status === 403 ? 'Máy chủ chưa có quyền gọi Gemini. Hãy báo quản trị viên kiểm tra cấu hình.'
+            : status >= 500 ? 'Gemini đang tạm thời không khả dụng. Vui lòng thử lại sau ít phút.'
+            : 'Gemini không xử lý được yêu cầu này. Vui lòng thử lại với ảnh khác hoặc gửi câu hỏi bằng văn bản.';
+          throw new GeminiRequestError(`Google API status ${status} (${model})`, userMessage, status);
         }
 
         const data = (await res.json()) as any;
-        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        const text = data?.candidates?.[0]?.content?.parts
+          ?.filter((part: { text?: string; thought?: boolean }) => !part.thought && typeof part.text === 'string')
+          .map((part: { text: string }) => part.text)
+          .join('\n');
 
         if (text && text.trim().length > 0) {
           return text;
         }
-      } catch (err: any) {
-        lastError = err;
-        this.logger.debug(`Thử model ${model} thất bại: ${err.message}`);
+        throw new GeminiRequestError('Gemini returned no visible reply', 'Gemini chưa trả về câu trả lời. Vui lòng thử lại.');
+      } catch (error) {
+        const err = error instanceof Error && error.name === 'TimeoutError'
+          ? new GeminiRequestError('Gemini request timed out', 'Gemini phản hồi quá chậm. Vui lòng thử lại sau.')
+          : error;
+        if (err instanceof GeminiRequestError && [400, 401, 403, 429].includes(err.status ?? 0)) throw err;
+        if (lastError === undefined || !(err instanceof GeminiRequestError && err.status === 404)) lastError = err;
+        this.logger.debug(`Thử model ${model} thất bại: ${err instanceof Error ? err.message : 'Lỗi không xác định'}`);
+        if (Date.now() >= deadline) break;
       }
     }
 
     throw lastError || new Error('Không nhận được nội dung phản hồi từ Gemini API.');
+  }
+}
+
+class GeminiRequestError extends Error {
+  constructor(message: string, readonly userMessage: string, readonly status?: number) {
+    super(message);
   }
 }
 

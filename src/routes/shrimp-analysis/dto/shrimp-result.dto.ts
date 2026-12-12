@@ -54,7 +54,20 @@ export interface AngleGuidanceDto {
   instructions: AngleInstructionDto[];
 }
 
+export interface ShrimpDetectionDto {
+  speciesId: string;
+  species: string;
+  // Left, top, right, bottom, normalized to the EXIF-oriented image.
+  box: [number, number, number, number];
+}
+
+export interface ShrimpGroupResultDto {
+  detections: ShrimpDetectionDto[];
+  unidentifiedCount: number;
+}
+
 export class ShrimpResultDto {
+  speciesId?: string;
   imageContentStatus?: 'shrimp' | 'no_shrimp' | 'uncertain' | 'unverified';
   identificationStatus?: 'identified' | 'uncertain' | 'no_shrimp';
   candidateSpecies?: string;

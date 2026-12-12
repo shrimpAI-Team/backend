@@ -5,6 +5,35 @@ jest.mock('fs', () => ({ ...jest.requireActual('fs'), unlinkSync: jest.fn(), wri
 jest.mock('../shared/prisma/prisma.service', () => ({ PrismaService: class {} }));
 
 describe('Shrimp analysis failure contract', () => {
+  it('returns all identified individuals and their boxes in a single group analysis', async () => {
+    const service: ShrimpAnalysisService = Object.assign(Object.create(ShrimpAnalysisService.prototype), {
+      pythonApiUrl: 'http://localhost:8000',
+    });
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(JSON.stringify({
+      success: true,
+      detections: [
+        { species_id: 'tom_su', species: 'Tôm sú', box: [.1, .2, .4, .3] },
+        { species_id: 'the_chan_trang', species: 'Tôm thẻ chân trắng', box: [.5, .3, .9, .6] },
+      ],
+      unidentified_count: 1,
+    })));
+    try {
+      await expect(service.analyzeGroup({
+        buffer: Buffer.from('image'), originalname: 'group.jpg', mimetype: 'image/jpeg', size: 5,
+      })).resolves.toEqual({
+        detections: [
+          { speciesId: 'tom_su', species: 'Tôm sú', box: [.1, .2, .4, .3] },
+          { speciesId: 'the_chan_trang', species: 'Tôm thẻ chân trắng', box: [.5, .3, .9, .6] },
+        ],
+        unidentifiedCount: 1,
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetchMock.mock.calls[0][0]).toEqual(expect.stringContaining('/predict-group'));
+    } finally {
+      fetchMock.mockRestore();
+    }
+  });
+
   it('falls back to the current script when a running Python server returns the old contract', async () => {
     const service = Object.create(ShrimpAnalysisService.prototype) as any;
     service.saveImageFile = jest.fn().mockReturnValue({ relativeUrl: '/image/test.jpg', savedFilename: 'test.jpg' });

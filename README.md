@@ -196,3 +196,10 @@ Kiểm tra trạng thái máy chủ tại: **`http://localhost:4000`**
 ### Lệnh quản lý Cơ sở Dữ liệu Prisma:
 - `npx prisma studio`: Mở giao diện đồ họa web để duyệt và chỉnh sửa trực tiếp các bảng dữ liệu trong PostgreSQL.
 - `npx prisma generate`: Sinh lại Prisma Client mỗi khi cập nhật file `schema.prisma`.
+
+### Tính cước giao hàng
+
+- Chạy `npm run prisma:push` để cập nhật các bảng giao hàng.
+- Bật [Google Maps Routes API](https://developers.google.com/maps/documentation/routes/get-api-key) và đặt khóa máy chủ trong `SHOP_GOOGLE_ROUTES_API_KEY` ở `.env`, sau đó khởi động lại backend.
+- Trong cổng quản trị, vào **Cài đặt → Cước giao hàng** để nhập địa chỉ gửi, phí cố định, phí mỗi km và giới hạn giao tôm sống.
+- Giỏ hàng tra quãng đường khi khách bấm **Tính phí giao hàng**. Phí bằng phí cố định cộng phí theo số km đường bộ, làm tròn quãng đường lên từng km. Báo giá có hiệu lực 10 phút và được kiểm tra lại khi đặt đơn.

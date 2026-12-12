@@ -36,6 +36,14 @@ export const TwoFactorMethod = {
 export type TwoFactorMethod = (typeof TwoFactorMethod)[keyof typeof TwoFactorMethod]
 
 
+export const ShrimpPaymentMethod = {
+  COD: 'COD',
+  BANK_TRANSFER: 'BANK_TRANSFER'
+} as const
+
+export type ShrimpPaymentMethod = (typeof ShrimpPaymentMethod)[keyof typeof ShrimpPaymentMethod]
+
+
 export const PondJournalKind = {
   WATER: 'WATER',
   FEED: 'FEED',

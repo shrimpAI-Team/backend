@@ -80,13 +80,14 @@ export class ShrimpAnalysisController {
       size: number;
     },
     @Request() req: any,
+    @Query('mode') mode?: string,
   ) {
     if (!file) {
       throw new BadRequestException('Vui lòng chọn hoặc tải lên hình ảnh tôm cần phân tích.');
     }
 
-    const userId = req.user?.id;
-    return this.service.analyze(file, userId);
+    if (mode === 'group') return this.service.analyzeGroup(file);
+    return this.service.analyze(file, req.user?.id);
   }
 
   /**

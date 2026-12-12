@@ -23,6 +23,26 @@ export * from './enums.js';
  */
 export type User = Prisma.UserModel
 /**
+ * Model ShrimpProduct
+ * 
+ */
+export type ShrimpProduct = Prisma.ShrimpProductModel
+/**
+ * Model ShrimpCartItem
+ * 
+ */
+export type ShrimpCartItem = Prisma.ShrimpCartItemModel
+/**
+ * Model ShopDeliverySettings
+ * 
+ */
+export type ShopDeliverySettings = Prisma.ShopDeliverySettingsModel
+/**
+ * Model ShrimpOrder
+ * 
+ */
+export type ShrimpOrder = Prisma.ShrimpOrderModel
+/**
  * Model OAuthAccount
  * 
  */

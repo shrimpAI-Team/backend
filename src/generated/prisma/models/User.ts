@@ -260,6 +260,8 @@ export type UserWhereInput = {
   chatSessions?: Prisma.ChatSessionListRelationFilter
   shrimpAnalyses?: Prisma.ShrimpAnalysisListRelationFilter
   ponds?: Prisma.PondListRelationFilter
+  shrimpOrders?: Prisma.ShrimpOrderListRelationFilter
+  shrimpCartItems?: Prisma.ShrimpCartItemListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -283,6 +285,8 @@ export type UserOrderByWithRelationInput = {
   chatSessions?: Prisma.ChatSessionOrderByRelationAggregateInput
   shrimpAnalyses?: Prisma.ShrimpAnalysisOrderByRelationAggregateInput
   ponds?: Prisma.PondOrderByRelationAggregateInput
+  shrimpOrders?: Prisma.ShrimpOrderOrderByRelationAggregateInput
+  shrimpCartItems?: Prisma.ShrimpCartItemOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -309,6 +313,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   chatSessions?: Prisma.ChatSessionListRelationFilter
   shrimpAnalyses?: Prisma.ShrimpAnalysisListRelationFilter
   ponds?: Prisma.PondListRelationFilter
+  shrimpOrders?: Prisma.ShrimpOrderListRelationFilter
+  shrimpCartItems?: Prisma.ShrimpCartItemListRelationFilter
 }, "id" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -372,6 +378,8 @@ export type UserCreateInput = {
   chatSessions?: Prisma.ChatSessionCreateNestedManyWithoutUserInput
   shrimpAnalyses?: Prisma.ShrimpAnalysisCreateNestedManyWithoutUserInput
   ponds?: Prisma.PondCreateNestedManyWithoutOwnerInput
+  shrimpOrders?: Prisma.ShrimpOrderCreateNestedManyWithoutUserInput
+  shrimpCartItems?: Prisma.ShrimpCartItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -395,6 +403,8 @@ export type UserUncheckedCreateInput = {
   chatSessions?: Prisma.ChatSessionUncheckedCreateNestedManyWithoutUserInput
   shrimpAnalyses?: Prisma.ShrimpAnalysisUncheckedCreateNestedManyWithoutUserInput
   ponds?: Prisma.PondUncheckedCreateNestedManyWithoutOwnerInput
+  shrimpOrders?: Prisma.ShrimpOrderUncheckedCreateNestedManyWithoutUserInput
+  shrimpCartItems?: Prisma.ShrimpCartItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -418,6 +428,8 @@ export type UserUpdateInput = {
   chatSessions?: Prisma.ChatSessionUpdateManyWithoutUserNestedInput
   shrimpAnalyses?: Prisma.ShrimpAnalysisUpdateManyWithoutUserNestedInput
   ponds?: Prisma.PondUpdateManyWithoutOwnerNestedInput
+  shrimpOrders?: Prisma.ShrimpOrderUpdateManyWithoutUserNestedInput
+  shrimpCartItems?: Prisma.ShrimpCartItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -441,6 +453,8 @@ export type UserUncheckedUpdateInput = {
   chatSessions?: Prisma.ChatSessionUncheckedUpdateManyWithoutUserNestedInput
   shrimpAnalyses?: Prisma.ShrimpAnalysisUncheckedUpdateManyWithoutUserNestedInput
   ponds?: Prisma.PondUncheckedUpdateManyWithoutOwnerNestedInput
+  shrimpOrders?: Prisma.ShrimpOrderUncheckedUpdateManyWithoutUserNestedInput
+  shrimpCartItems?: Prisma.ShrimpCartItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -578,6 +592,34 @@ export type DateTimeFieldUpdateOperationsInput = {
   set?: Date | string
 }
 
+export type UserCreateNestedOneWithoutShrimpCartItemsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutShrimpCartItemsInput, Prisma.UserUncheckedCreateWithoutShrimpCartItemsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutShrimpCartItemsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutShrimpCartItemsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutShrimpCartItemsInput, Prisma.UserUncheckedCreateWithoutShrimpCartItemsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutShrimpCartItemsInput
+  upsert?: Prisma.UserUpsertWithoutShrimpCartItemsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutShrimpCartItemsInput, Prisma.UserUpdateWithoutShrimpCartItemsInput>, Prisma.UserUncheckedUpdateWithoutShrimpCartItemsInput>
+}
+
+export type UserCreateNestedOneWithoutShrimpOrdersInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutShrimpOrdersInput, Prisma.UserUncheckedCreateWithoutShrimpOrdersInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutShrimpOrdersInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutShrimpOrdersNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutShrimpOrdersInput, Prisma.UserUncheckedCreateWithoutShrimpOrdersInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutShrimpOrdersInput
+  upsert?: Prisma.UserUpsertWithoutShrimpOrdersInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutShrimpOrdersInput, Prisma.UserUpdateWithoutShrimpOrdersInput>, Prisma.UserUncheckedUpdateWithoutShrimpOrdersInput>
+}
+
 export type UserCreateNestedOneWithoutOauthAccountsInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutOauthAccountsInput, Prisma.UserUncheckedCreateWithoutOauthAccountsInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutOauthAccountsInput
@@ -662,6 +704,230 @@ export type UserUpdateOneRequiredWithoutPondsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutPondsInput, Prisma.UserUpdateWithoutPondsInput>, Prisma.UserUncheckedUpdateWithoutPondsInput>
 }
 
+export type UserCreateWithoutShrimpCartItemsInput = {
+  id?: string
+  email: string
+  password?: string | null
+  name?: string | null
+  avatarUrl?: string | null
+  role?: $Enums.Role
+  emailVerifiedAt?: Date | string | null
+  isActive?: boolean
+  twoFactorEnabled?: boolean
+  twoFactorMethod?: $Enums.TwoFactorMethod
+  totpSecret?: string | null
+  totpPendingSecret?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  otpTokens?: Prisma.OtpTokenCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  oauthAccounts?: Prisma.OAuthAccountCreateNestedManyWithoutUserInput
+  chatSessions?: Prisma.ChatSessionCreateNestedManyWithoutUserInput
+  shrimpAnalyses?: Prisma.ShrimpAnalysisCreateNestedManyWithoutUserInput
+  ponds?: Prisma.PondCreateNestedManyWithoutOwnerInput
+  shrimpOrders?: Prisma.ShrimpOrderCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutShrimpCartItemsInput = {
+  id?: string
+  email: string
+  password?: string | null
+  name?: string | null
+  avatarUrl?: string | null
+  role?: $Enums.Role
+  emailVerifiedAt?: Date | string | null
+  isActive?: boolean
+  twoFactorEnabled?: boolean
+  twoFactorMethod?: $Enums.TwoFactorMethod
+  totpSecret?: string | null
+  totpPendingSecret?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  otpTokens?: Prisma.OtpTokenUncheckedCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  oauthAccounts?: Prisma.OAuthAccountUncheckedCreateNestedManyWithoutUserInput
+  chatSessions?: Prisma.ChatSessionUncheckedCreateNestedManyWithoutUserInput
+  shrimpAnalyses?: Prisma.ShrimpAnalysisUncheckedCreateNestedManyWithoutUserInput
+  ponds?: Prisma.PondUncheckedCreateNestedManyWithoutOwnerInput
+  shrimpOrders?: Prisma.ShrimpOrderUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutShrimpCartItemsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutShrimpCartItemsInput, Prisma.UserUncheckedCreateWithoutShrimpCartItemsInput>
+}
+
+export type UserUpsertWithoutShrimpCartItemsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutShrimpCartItemsInput, Prisma.UserUncheckedUpdateWithoutShrimpCartItemsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutShrimpCartItemsInput, Prisma.UserUncheckedCreateWithoutShrimpCartItemsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutShrimpCartItemsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutShrimpCartItemsInput, Prisma.UserUncheckedUpdateWithoutShrimpCartItemsInput>
+}
+
+export type UserUpdateWithoutShrimpCartItemsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  twoFactorEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  twoFactorMethod?: Prisma.EnumTwoFactorMethodFieldUpdateOperationsInput | $Enums.TwoFactorMethod
+  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  otpTokens?: Prisma.OtpTokenUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  oauthAccounts?: Prisma.OAuthAccountUpdateManyWithoutUserNestedInput
+  chatSessions?: Prisma.ChatSessionUpdateManyWithoutUserNestedInput
+  shrimpAnalyses?: Prisma.ShrimpAnalysisUpdateManyWithoutUserNestedInput
+  ponds?: Prisma.PondUpdateManyWithoutOwnerNestedInput
+  shrimpOrders?: Prisma.ShrimpOrderUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutShrimpCartItemsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  twoFactorEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  twoFactorMethod?: Prisma.EnumTwoFactorMethodFieldUpdateOperationsInput | $Enums.TwoFactorMethod
+  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  otpTokens?: Prisma.OtpTokenUncheckedUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  oauthAccounts?: Prisma.OAuthAccountUncheckedUpdateManyWithoutUserNestedInput
+  chatSessions?: Prisma.ChatSessionUncheckedUpdateManyWithoutUserNestedInput
+  shrimpAnalyses?: Prisma.ShrimpAnalysisUncheckedUpdateManyWithoutUserNestedInput
+  ponds?: Prisma.PondUncheckedUpdateManyWithoutOwnerNestedInput
+  shrimpOrders?: Prisma.ShrimpOrderUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutShrimpOrdersInput = {
+  id?: string
+  email: string
+  password?: string | null
+  name?: string | null
+  avatarUrl?: string | null
+  role?: $Enums.Role
+  emailVerifiedAt?: Date | string | null
+  isActive?: boolean
+  twoFactorEnabled?: boolean
+  twoFactorMethod?: $Enums.TwoFactorMethod
+  totpSecret?: string | null
+  totpPendingSecret?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  otpTokens?: Prisma.OtpTokenCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  oauthAccounts?: Prisma.OAuthAccountCreateNestedManyWithoutUserInput
+  chatSessions?: Prisma.ChatSessionCreateNestedManyWithoutUserInput
+  shrimpAnalyses?: Prisma.ShrimpAnalysisCreateNestedManyWithoutUserInput
+  ponds?: Prisma.PondCreateNestedManyWithoutOwnerInput
+  shrimpCartItems?: Prisma.ShrimpCartItemCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutShrimpOrdersInput = {
+  id?: string
+  email: string
+  password?: string | null
+  name?: string | null
+  avatarUrl?: string | null
+  role?: $Enums.Role
+  emailVerifiedAt?: Date | string | null
+  isActive?: boolean
+  twoFactorEnabled?: boolean
+  twoFactorMethod?: $Enums.TwoFactorMethod
+  totpSecret?: string | null
+  totpPendingSecret?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  otpTokens?: Prisma.OtpTokenUncheckedCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  oauthAccounts?: Prisma.OAuthAccountUncheckedCreateNestedManyWithoutUserInput
+  chatSessions?: Prisma.ChatSessionUncheckedCreateNestedManyWithoutUserInput
+  shrimpAnalyses?: Prisma.ShrimpAnalysisUncheckedCreateNestedManyWithoutUserInput
+  ponds?: Prisma.PondUncheckedCreateNestedManyWithoutOwnerInput
+  shrimpCartItems?: Prisma.ShrimpCartItemUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutShrimpOrdersInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutShrimpOrdersInput, Prisma.UserUncheckedCreateWithoutShrimpOrdersInput>
+}
+
+export type UserUpsertWithoutShrimpOrdersInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutShrimpOrdersInput, Prisma.UserUncheckedUpdateWithoutShrimpOrdersInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutShrimpOrdersInput, Prisma.UserUncheckedCreateWithoutShrimpOrdersInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutShrimpOrdersInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutShrimpOrdersInput, Prisma.UserUncheckedUpdateWithoutShrimpOrdersInput>
+}
+
+export type UserUpdateWithoutShrimpOrdersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  twoFactorEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  twoFactorMethod?: Prisma.EnumTwoFactorMethodFieldUpdateOperationsInput | $Enums.TwoFactorMethod
+  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  otpTokens?: Prisma.OtpTokenUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  oauthAccounts?: Prisma.OAuthAccountUpdateManyWithoutUserNestedInput
+  chatSessions?: Prisma.ChatSessionUpdateManyWithoutUserNestedInput
+  shrimpAnalyses?: Prisma.ShrimpAnalysisUpdateManyWithoutUserNestedInput
+  ponds?: Prisma.PondUpdateManyWithoutOwnerNestedInput
+  shrimpCartItems?: Prisma.ShrimpCartItemUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutShrimpOrdersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  twoFactorEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  twoFactorMethod?: Prisma.EnumTwoFactorMethodFieldUpdateOperationsInput | $Enums.TwoFactorMethod
+  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totpPendingSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  otpTokens?: Prisma.OtpTokenUncheckedUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  oauthAccounts?: Prisma.OAuthAccountUncheckedUpdateManyWithoutUserNestedInput
+  chatSessions?: Prisma.ChatSessionUncheckedUpdateManyWithoutUserNestedInput
+  shrimpAnalyses?: Prisma.ShrimpAnalysisUncheckedUpdateManyWithoutUserNestedInput
+  ponds?: Prisma.PondUncheckedUpdateManyWithoutOwnerNestedInput
+  shrimpCartItems?: Prisma.ShrimpCartItemUncheckedUpdateManyWithoutUserNestedInput
+}
+
 export type UserCreateWithoutOauthAccountsInput = {
   id?: string
   email: string
@@ -682,6 +948,8 @@ export type UserCreateWithoutOauthAccountsInput = {
   chatSessions?: Prisma.ChatSessionCreateNestedManyWithoutUserInput
   shrimpAnalyses?: Prisma.ShrimpAnalysisCreateNestedManyWithoutUserInput
   ponds?: Prisma.PondCreateNestedManyWithoutOwnerInput
+  shrimpOrders?: Prisma.ShrimpOrderCreateNestedManyWithoutUserInput
+  shrimpCartItems?: Prisma.ShrimpCartItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutOauthAccountsInput = {
@@ -704,6 +972,8 @@ export type UserUncheckedCreateWithoutOauthAccountsInput = {
   chatSessions?: Prisma.ChatSessionUncheckedCreateNestedManyWithoutUserInput
   shrimpAnalyses?: Prisma.ShrimpAnalysisUncheckedCreateNestedManyWithoutUserInput
   ponds?: Prisma.PondUncheckedCreateNestedManyWithoutOwnerInput
+  shrimpOrders?: Prisma.ShrimpOrderUncheckedCreateNestedManyWithoutUserInput
+  shrimpCartItems?: Prisma.ShrimpCartItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutOauthAccountsInput = {
@@ -742,6 +1012,8 @@ export type UserUpdateWithoutOauthAccountsInput = {
   chatSessions?: Prisma.ChatSessionUpdateManyWithoutUserNestedInput
   shrimpAnalyses?: Prisma.ShrimpAnalysisUpdateManyWithoutUserNestedInput
   ponds?: Prisma.PondUpdateManyWithoutOwnerNestedInput
+  shrimpOrders?: Prisma.ShrimpOrderUpdateManyWithoutUserNestedInput
+  shrimpCartItems?: Prisma.ShrimpCartItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutOauthAccountsInput = {
@@ -764,6 +1036,8 @@ export type UserUncheckedUpdateWithoutOauthAccountsInput = {
   chatSessions?: Prisma.ChatSessionUncheckedUpdateManyWithoutUserNestedInput
   shrimpAnalyses?: Prisma.ShrimpAnalysisUncheckedUpdateManyWithoutUserNestedInput
   ponds?: Prisma.PondUncheckedUpdateManyWithoutOwnerNestedInput
+  shrimpOrders?: Prisma.ShrimpOrderUncheckedUpdateManyWithoutUserNestedInput
+  shrimpCartItems?: Prisma.ShrimpCartItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutOtpTokensInput = {
@@ -786,6 +1060,8 @@ export type UserCreateWithoutOtpTokensInput = {
   chatSessions?: Prisma.ChatSessionCreateNestedManyWithoutUserInput
   shrimpAnalyses?: Prisma.ShrimpAnalysisCreateNestedManyWithoutUserInput
   ponds?: Prisma.PondCreateNestedManyWithoutOwnerInput
+  shrimpOrders?: Prisma.ShrimpOrderCreateNestedManyWithoutUserInput
+  shrimpCartItems?: Prisma.ShrimpCartItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutOtpTokensInput = {
@@ -808,6 +1084,8 @@ export type UserUncheckedCreateWithoutOtpTokensInput = {
   chatSessions?: Prisma.ChatSessionUncheckedCreateNestedManyWithoutUserInput
   shrimpAnalyses?: Prisma.ShrimpAnalysisUncheckedCreateNestedManyWithoutUserInput
   ponds?: Prisma.PondUncheckedCreateNestedManyWithoutOwnerInput
+  shrimpOrders?: Prisma.ShrimpOrderUncheckedCreateNestedManyWithoutUserInput
+  shrimpCartItems?: Prisma.ShrimpCartItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutOtpTokensInput = {
@@ -846,6 +1124,8 @@ export type UserUpdateWithoutOtpTokensInput = {
   chatSessions?: Prisma.ChatSessionUpdateManyWithoutUserNestedInput
   shrimpAnalyses?: Prisma.ShrimpAnalysisUpdateManyWithoutUserNestedInput
   ponds?: Prisma.PondUpdateManyWithoutOwnerNestedInput
+  shrimpOrders?: Prisma.ShrimpOrderUpdateManyWithoutUserNestedInput
+  shrimpCartItems?: Prisma.ShrimpCartItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutOtpTokensInput = {
@@ -868,6 +1148,8 @@ export type UserUncheckedUpdateWithoutOtpTokensInput = {
   chatSessions?: Prisma.ChatSessionUncheckedUpdateManyWithoutUserNestedInput
   shrimpAnalyses?: Prisma.ShrimpAnalysisUncheckedUpdateManyWithoutUserNestedInput
   ponds?: Prisma.PondUncheckedUpdateManyWithoutOwnerNestedInput
+  shrimpOrders?: Prisma.ShrimpOrderUncheckedUpdateManyWithoutUserNestedInput
+  shrimpCartItems?: Prisma.ShrimpCartItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutSessionsInput = {
@@ -890,6 +1172,8 @@ export type UserCreateWithoutSessionsInput = {
   chatSessions?: Prisma.ChatSessionCreateNestedManyWithoutUserInput
   shrimpAnalyses?: Prisma.ShrimpAnalysisCreateNestedManyWithoutUserInput
   ponds?: Prisma.PondCreateNestedManyWithoutOwnerInput
+  shrimpOrders?: Prisma.ShrimpOrderCreateNestedManyWithoutUserInput
+  shrimpCartItems?: Prisma.ShrimpCartItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -912,6 +1196,8 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   chatSessions?: Prisma.ChatSessionUncheckedCreateNestedManyWithoutUserInput
   shrimpAnalyses?: Prisma.ShrimpAnalysisUncheckedCreateNestedManyWithoutUserInput
   ponds?: Prisma.PondUncheckedCreateNestedManyWithoutOwnerInput
+  shrimpOrders?: Prisma.ShrimpOrderUncheckedCreateNestedManyWithoutUserInput
+  shrimpCartItems?: Prisma.ShrimpCartItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -950,6 +1236,8 @@ export type UserUpdateWithoutSessionsInput = {
   chatSessions?: Prisma.ChatSessionUpdateManyWithoutUserNestedInput
   shrimpAnalyses?: Prisma.ShrimpAnalysisUpdateManyWithoutUserNestedInput
   ponds?: Prisma.PondUpdateManyWithoutOwnerNestedInput
+  shrimpOrders?: Prisma.ShrimpOrderUpdateManyWithoutUserNestedInput
+  shrimpCartItems?: Prisma.ShrimpCartItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -972,6 +1260,8 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   chatSessions?: Prisma.ChatSessionUncheckedUpdateManyWithoutUserNestedInput
   shrimpAnalyses?: Prisma.ShrimpAnalysisUncheckedUpdateManyWithoutUserNestedInput
   ponds?: Prisma.PondUncheckedUpdateManyWithoutOwnerNestedInput
+  shrimpOrders?: Prisma.ShrimpOrderUncheckedUpdateManyWithoutUserNestedInput
+  shrimpCartItems?: Prisma.ShrimpCartItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutChatSessionsInput = {
@@ -994,6 +1284,8 @@ export type UserCreateWithoutChatSessionsInput = {
   oauthAccounts?: Prisma.OAuthAccountCreateNestedManyWithoutUserInput
   shrimpAnalyses?: Prisma.ShrimpAnalysisCreateNestedManyWithoutUserInput
   ponds?: Prisma.PondCreateNestedManyWithoutOwnerInput
+  shrimpOrders?: Prisma.ShrimpOrderCreateNestedManyWithoutUserInput
+  shrimpCartItems?: Prisma.ShrimpCartItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutChatSessionsInput = {
@@ -1016,6 +1308,8 @@ export type UserUncheckedCreateWithoutChatSessionsInput = {
   oauthAccounts?: Prisma.OAuthAccountUncheckedCreateNestedManyWithoutUserInput
   shrimpAnalyses?: Prisma.ShrimpAnalysisUncheckedCreateNestedManyWithoutUserInput
   ponds?: Prisma.PondUncheckedCreateNestedManyWithoutOwnerInput
+  shrimpOrders?: Prisma.ShrimpOrderUncheckedCreateNestedManyWithoutUserInput
+  shrimpCartItems?: Prisma.ShrimpCartItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutChatSessionsInput = {
@@ -1054,6 +1348,8 @@ export type UserUpdateWithoutChatSessionsInput = {
   oauthAccounts?: Prisma.OAuthAccountUpdateManyWithoutUserNestedInput
   shrimpAnalyses?: Prisma.ShrimpAnalysisUpdateManyWithoutUserNestedInput
   ponds?: Prisma.PondUpdateManyWithoutOwnerNestedInput
+  shrimpOrders?: Prisma.ShrimpOrderUpdateManyWithoutUserNestedInput
+  shrimpCartItems?: Prisma.ShrimpCartItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutChatSessionsInput = {
@@ -1076,6 +1372,8 @@ export type UserUncheckedUpdateWithoutChatSessionsInput = {
   oauthAccounts?: Prisma.OAuthAccountUncheckedUpdateManyWithoutUserNestedInput
   shrimpAnalyses?: Prisma.ShrimpAnalysisUncheckedUpdateManyWithoutUserNestedInput
   ponds?: Prisma.PondUncheckedUpdateManyWithoutOwnerNestedInput
+  shrimpOrders?: Prisma.ShrimpOrderUncheckedUpdateManyWithoutUserNestedInput
+  shrimpCartItems?: Prisma.ShrimpCartItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutShrimpAnalysesInput = {
@@ -1098,6 +1396,8 @@ export type UserCreateWithoutShrimpAnalysesInput = {
   oauthAccounts?: Prisma.OAuthAccountCreateNestedManyWithoutUserInput
   chatSessions?: Prisma.ChatSessionCreateNestedManyWithoutUserInput
   ponds?: Prisma.PondCreateNestedManyWithoutOwnerInput
+  shrimpOrders?: Prisma.ShrimpOrderCreateNestedManyWithoutUserInput
+  shrimpCartItems?: Prisma.ShrimpCartItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutShrimpAnalysesInput = {
@@ -1120,6 +1420,8 @@ export type UserUncheckedCreateWithoutShrimpAnalysesInput = {
   oauthAccounts?: Prisma.OAuthAccountUncheckedCreateNestedManyWithoutUserInput
   chatSessions?: Prisma.ChatSessionUncheckedCreateNestedManyWithoutUserInput
   ponds?: Prisma.PondUncheckedCreateNestedManyWithoutOwnerInput
+  shrimpOrders?: Prisma.ShrimpOrderUncheckedCreateNestedManyWithoutUserInput
+  shrimpCartItems?: Prisma.ShrimpCartItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutShrimpAnalysesInput = {
@@ -1158,6 +1460,8 @@ export type UserUpdateWithoutShrimpAnalysesInput = {
   oauthAccounts?: Prisma.OAuthAccountUpdateManyWithoutUserNestedInput
   chatSessions?: Prisma.ChatSessionUpdateManyWithoutUserNestedInput
   ponds?: Prisma.PondUpdateManyWithoutOwnerNestedInput
+  shrimpOrders?: Prisma.ShrimpOrderUpdateManyWithoutUserNestedInput
+  shrimpCartItems?: Prisma.ShrimpCartItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutShrimpAnalysesInput = {
@@ -1180,6 +1484,8 @@ export type UserUncheckedUpdateWithoutShrimpAnalysesInput = {
   oauthAccounts?: Prisma.OAuthAccountUncheckedUpdateManyWithoutUserNestedInput
   chatSessions?: Prisma.ChatSessionUncheckedUpdateManyWithoutUserNestedInput
   ponds?: Prisma.PondUncheckedUpdateManyWithoutOwnerNestedInput
+  shrimpOrders?: Prisma.ShrimpOrderUncheckedUpdateManyWithoutUserNestedInput
+  shrimpCartItems?: Prisma.ShrimpCartItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutPondsInput = {
@@ -1202,6 +1508,8 @@ export type UserCreateWithoutPondsInput = {
   oauthAccounts?: Prisma.OAuthAccountCreateNestedManyWithoutUserInput
   chatSessions?: Prisma.ChatSessionCreateNestedManyWithoutUserInput
   shrimpAnalyses?: Prisma.ShrimpAnalysisCreateNestedManyWithoutUserInput
+  shrimpOrders?: Prisma.ShrimpOrderCreateNestedManyWithoutUserInput
+  shrimpCartItems?: Prisma.ShrimpCartItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPondsInput = {
@@ -1224,6 +1532,8 @@ export type UserUncheckedCreateWithoutPondsInput = {
   oauthAccounts?: Prisma.OAuthAccountUncheckedCreateNestedManyWithoutUserInput
   chatSessions?: Prisma.ChatSessionUncheckedCreateNestedManyWithoutUserInput
   shrimpAnalyses?: Prisma.ShrimpAnalysisUncheckedCreateNestedManyWithoutUserInput
+  shrimpOrders?: Prisma.ShrimpOrderUncheckedCreateNestedManyWithoutUserInput
+  shrimpCartItems?: Prisma.ShrimpCartItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutPondsInput = {
@@ -1262,6 +1572,8 @@ export type UserUpdateWithoutPondsInput = {
   oauthAccounts?: Prisma.OAuthAccountUpdateManyWithoutUserNestedInput
   chatSessions?: Prisma.ChatSessionUpdateManyWithoutUserNestedInput
   shrimpAnalyses?: Prisma.ShrimpAnalysisUpdateManyWithoutUserNestedInput
+  shrimpOrders?: Prisma.ShrimpOrderUpdateManyWithoutUserNestedInput
+  shrimpCartItems?: Prisma.ShrimpCartItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPondsInput = {
@@ -1284,6 +1596,8 @@ export type UserUncheckedUpdateWithoutPondsInput = {
   oauthAccounts?: Prisma.OAuthAccountUncheckedUpdateManyWithoutUserNestedInput
   chatSessions?: Prisma.ChatSessionUncheckedUpdateManyWithoutUserNestedInput
   shrimpAnalyses?: Prisma.ShrimpAnalysisUncheckedUpdateManyWithoutUserNestedInput
+  shrimpOrders?: Prisma.ShrimpOrderUncheckedUpdateManyWithoutUserNestedInput
+  shrimpCartItems?: Prisma.ShrimpCartItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 
@@ -1298,6 +1612,8 @@ export type UserCountOutputType = {
   chatSessions: number
   shrimpAnalyses: number
   ponds: number
+  shrimpOrders: number
+  shrimpCartItems: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1307,6 +1623,8 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   chatSessions?: boolean | UserCountOutputTypeCountChatSessionsArgs
   shrimpAnalyses?: boolean | UserCountOutputTypeCountShrimpAnalysesArgs
   ponds?: boolean | UserCountOutputTypeCountPondsArgs
+  shrimpOrders?: boolean | UserCountOutputTypeCountShrimpOrdersArgs
+  shrimpCartItems?: boolean | UserCountOutputTypeCountShrimpCartItemsArgs
 }
 
 /**
@@ -1361,6 +1679,20 @@ export type UserCountOutputTypeCountPondsArgs<ExtArgs extends runtime.Types.Exte
   where?: Prisma.PondWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountShrimpOrdersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ShrimpOrderWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountShrimpCartItemsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ShrimpCartItemWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1383,6 +1715,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   chatSessions?: boolean | Prisma.User$chatSessionsArgs<ExtArgs>
   shrimpAnalyses?: boolean | Prisma.User$shrimpAnalysesArgs<ExtArgs>
   ponds?: boolean | Prisma.User$pondsArgs<ExtArgs>
+  shrimpOrders?: boolean | Prisma.User$shrimpOrdersArgs<ExtArgs>
+  shrimpCartItems?: boolean | Prisma.User$shrimpCartItemsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -1445,6 +1779,8 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   chatSessions?: boolean | Prisma.User$chatSessionsArgs<ExtArgs>
   shrimpAnalyses?: boolean | Prisma.User$shrimpAnalysesArgs<ExtArgs>
   ponds?: boolean | Prisma.User$pondsArgs<ExtArgs>
+  shrimpOrders?: boolean | Prisma.User$shrimpOrdersArgs<ExtArgs>
+  shrimpCartItems?: boolean | Prisma.User$shrimpCartItemsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1459,6 +1795,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     chatSessions: Prisma.$ChatSessionPayload<ExtArgs>[]
     shrimpAnalyses: Prisma.$ShrimpAnalysisPayload<ExtArgs>[]
     ponds: Prisma.$PondPayload<ExtArgs>[]
+    shrimpOrders: Prisma.$ShrimpOrderPayload<ExtArgs>[]
+    shrimpCartItems: Prisma.$ShrimpCartItemPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1875,6 +2213,8 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   chatSessions<T extends Prisma.User$chatSessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$chatSessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ChatSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   shrimpAnalyses<T extends Prisma.User$shrimpAnalysesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$shrimpAnalysesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ShrimpAnalysisPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   ponds<T extends Prisma.User$pondsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$pondsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PondPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  shrimpOrders<T extends Prisma.User$shrimpOrdersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$shrimpOrdersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ShrimpOrderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  shrimpCartItems<T extends Prisma.User$shrimpCartItemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$shrimpCartItemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ShrimpCartItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2452,6 +2792,54 @@ export type User$pondsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs
   take?: number
   skip?: number
   distinct?: Prisma.PondScalarFieldEnum | Prisma.PondScalarFieldEnum[]
+}
+
+/**
+ * User.shrimpOrders
+ */
+export type User$shrimpOrdersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ShrimpOrder
+   */
+  select?: Prisma.ShrimpOrderSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ShrimpOrder
+   */
+  omit?: Prisma.ShrimpOrderOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ShrimpOrderInclude<ExtArgs> | null
+  where?: Prisma.ShrimpOrderWhereInput
+  orderBy?: Prisma.ShrimpOrderOrderByWithRelationInput | Prisma.ShrimpOrderOrderByWithRelationInput[]
+  cursor?: Prisma.ShrimpOrderWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ShrimpOrderScalarFieldEnum | Prisma.ShrimpOrderScalarFieldEnum[]
+}
+
+/**
+ * User.shrimpCartItems
+ */
+export type User$shrimpCartItemsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ShrimpCartItem
+   */
+  select?: Prisma.ShrimpCartItemSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ShrimpCartItem
+   */
+  omit?: Prisma.ShrimpCartItemOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ShrimpCartItemInclude<ExtArgs> | null
+  where?: Prisma.ShrimpCartItemWhereInput
+  orderBy?: Prisma.ShrimpCartItemOrderByWithRelationInput | Prisma.ShrimpCartItemOrderByWithRelationInput[]
+  cursor?: Prisma.ShrimpCartItemWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ShrimpCartItemScalarFieldEnum | Prisma.ShrimpCartItemScalarFieldEnum[]
 }
 
 /**

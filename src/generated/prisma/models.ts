@@ -9,6 +9,10 @@
  * 🟢 You can import this file directly.
  */
 export type * from './models/User.js'
+export type * from './models/ShrimpProduct.js'
+export type * from './models/ShrimpCartItem.js'
+export type * from './models/ShopDeliverySettings.js'
+export type * from './models/ShrimpOrder.js'
 export type * from './models/OAuthAccount.js'
 export type * from './models/OtpToken.js'
 export type * from './models/Session.js'

@@ -55,8 +55,76 @@ model User {
   chatSessions     ChatSession[]
   shrimpAnalyses   ShrimpAnalysis[]
   ponds            Pond[]
+  shrimpOrders     ShrimpOrder[]
+  shrimpCartItems  ShrimpCartItem[]
 
   @@index([email])
+}
+
+enum ShrimpPaymentMethod {
+  COD
+  BANK_TRANSFER
+}
+
+model ShrimpProduct {
+  id             String   @id
+  name           String
+  scientificName String
+  description    String   @default("")
+  unit           String
+  smallPrice     Int
+  mediumPrice    Int
+  adultPrice     Int
+  isActive       Boolean  @default(true)
+  image          String?
+  imageData      Bytes?
+  imageMime      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  cartItems      ShrimpCartItem[]
+}
+
+model ShrimpCartItem {
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   ShrimpProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  size      String
+  condition String
+  quantity  Int
+  createdAt DateTime      @default(now())
+
+  @@id([userId, productId, size, condition])
+  @@index([productId])
+}
+
+model ShopDeliverySettings {
+  id            Int      @id
+  originAddress String
+  baseFee       Int
+  feePerKm      Int
+  maxLiveKm     Int
+  updatedAt     DateTime @updatedAt
+}
+
+model ShrimpOrder {
+  id            String              @id @default(uuid())
+  code          String              @unique
+  requestId     String
+  userId        String
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipient     String
+  phone         String
+  address       String
+  paymentMethod ShrimpPaymentMethod
+  bankAccount   Json?
+  items         Json
+  total         Int
+  shippingFee   Int?
+  createdAt     DateTime            @default(now())
+
+  @@unique([userId, requestId])
+  @@index([userId, createdAt])
 }
 
 model OAuthAccount {

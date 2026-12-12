@@ -89,3 +89,6 @@ __pycache__/
 *$py.class
 
 ai-engine/disease_data/
+
+# Local shop design draft
+/KICH-BAN-LUONG-BAN-TOM.md

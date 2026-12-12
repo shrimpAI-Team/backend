@@ -11,7 +11,8 @@ from pathlib import Path
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from scripts.predict import (
-    ANALYSIS_CONTRACT_VERSION, SPECIES_METADATA, get_confidence_threshold, get_model_path, load_model, predict_shrimp,
+    ANALYSIS_CONTRACT_VERSION, SPECIES_METADATA, get_confidence_threshold, get_model_path, load_model,
+    predict_group, predict_shrimp,
 )
 from scripts.presence_gate import load_gate
 
@@ -61,7 +62,15 @@ def get_supported_species():
 
 @app.post("/predict")
 def predict_endpoint(file: UploadFile = File(...)):
-    """API nhận file ảnh và trả về kết quả định danh giống tôm"""
+    return analyze_upload(file, predict_shrimp)
+
+
+@app.post("/predict-group")
+def predict_group_endpoint(file: UploadFile = File(...)):
+    return analyze_upload(file, predict_group)
+
+
+def analyze_upload(file, predict):
     if file.content_type not in {"image/jpeg", "image/png", "image/webp"}:
         raise HTTPException(status_code=400, detail="File gửi lên phải là định dạng hình ảnh (JPG, PNG, WEBP).")
 
@@ -72,7 +81,7 @@ def predict_endpoint(file: UploadFile = File(...)):
         temp_path = temp_file.name
 
     try:
-        result = predict_shrimp(temp_path)
+        result = predict(temp_path)
         if not result.get('success'):
             raise HTTPException(status_code=503, detail=result.get('error', 'Không thể phân tích ảnh.'))
         return result

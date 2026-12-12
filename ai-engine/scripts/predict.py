@@ -10,12 +10,22 @@ import math
 import threading
 from functools import lru_cache
 from pathlib import Path
+from typing import NamedTuple
+
+import numpy as np
+
 try:
+    from .group_localizer import isolate_group_bodies, locate_group_bodies
     from .presence_gate import assess_presence
+    from .group_species_verifier import (confirm_isolated_body, exclude_conflicting_group_labels,
+                                         get_verifier, verify_group_predictions)
     from .species_adaptation import apply_adapter
     from .tiger_signs_v5 import MODEL_VERSION as TIGER_SIGNS_VERSION, classify_images
 except ImportError:
+    from group_localizer import isolate_group_bodies, locate_group_bodies
     from presence_gate import assess_presence
+    from group_species_verifier import (confirm_isolated_body, exclude_conflicting_group_labels,
+                                        get_verifier, verify_group_predictions)
     from species_adaptation import apply_adapter
     from tiger_signs_v5 import MODEL_VERSION as TIGER_SIGNS_VERSION, classify_images
 
@@ -143,6 +153,579 @@ def classify_result(selected_class, confidence, threshold):
     }
 
 
+@lru_cache(maxsize=2)
+def load_group_segmenter(path, modified_ns, size):
+    from ultralytics import YOLO
+    model = YOLO(path)
+    if model.task != 'segment' or model.names != {0: 'shrimp_body'}:
+        raise ValueError('Expected a shrimp_body instance segmentation model')
+    return model
+
+
+def group_crop_bounds(image, box):
+    width, height = image.size
+    left, top, right, bottom = [value * scale for value, scale in zip(box, (width, height, width, height))]
+    margin = .12 * max(right - left, bottom - top)
+    return (max(0, math.floor(left - margin)), max(0, math.floor(top - margin)),
+            min(width, math.ceil(right + margin)), min(height, math.ceil(bottom + margin)))
+
+
+def group_crop(image, box):
+    crop = image.crop(group_crop_bounds(image, box))
+    crop.thumbnail((448, 448))
+    return crop
+
+
+def group_scan_windows(width, height, *, force_tiles=False):
+    yield (0, 0, width, height)
+    if max(width, height) < 960 and not force_tiles:
+        return
+
+    cols = min(width, 4 if width >= 1.2 * height else 2)
+    rows = min(height, 4 if height >= 1.2 * width else 2)
+    overlap = .07
+    for row in range(rows):
+        for col in range(cols):
+            yield (max(0, round((col - overlap) * width / cols)),
+                   max(0, round((row - overlap) * height / rows)),
+                   min(width, round((col + 1 + overlap) * width / cols)),
+                   min(height, round((row + 1 + overlap) * height / rows)))
+
+
+def group_box_on_image(box, window, image_size):
+    left, top, right, bottom = box
+    x0, y0, x1, y1 = window
+    width, height = image_size
+    if not (0 <= left < right <= 1 and 0 <= top < bottom <= 1):
+        return None
+    # Ignore boxes that look cut by a tile edge inside the original image.
+    if ((x0 > 0 and left < .01) or (y0 > 0 and top < .01) or
+            (x1 < width and right > .99) or (y1 < height and bottom > .99)):
+        return None
+    return [(x0 + left * (x1 - x0)) / width, (y0 + top * (y1 - y0)) / height,
+            (x0 + right * (x1 - x0)) / width, (y0 + bottom * (y1 - y0)) / height]
+
+
+def group_boxes_overlap(a, b, *, min_iou=.5, min_coverage=.85):
+    intersection_width = min(a[2], b[2]) - max(a[0], b[0])
+    intersection_height = min(a[3], b[3]) - max(a[1], b[1])
+    if intersection_width <= 0 or intersection_height <= 0:
+        return False
+    intersection = intersection_width * intersection_height
+    area_a = (a[2] - a[0]) * (a[3] - a[1])
+    area_b = (b[2] - b[0]) * (b[3] - b[1])
+    return (intersection >= min_iou * (area_a + area_b - intersection) or
+            (min_coverage is not None and intersection >= min_coverage * min(area_a, area_b)))
+
+
+class GroupCandidate(NamedTuple):
+    box: list[float]
+    silhouette: np.ndarray | None
+    silhouette_area: int
+
+
+def group_candidate(box, polygon, window, image_size):
+    if len(polygon) < 3:
+        return GroupCandidate(box, None, 0)
+
+    import cv2
+
+    # Rasterize each body into the same bounded grid for cross-tile comparison.
+    grid_size = 256
+    x0, y0, x1, y1 = window
+    points = (np.asarray(polygon) * (x1 - x0, y1 - y0) + (x0, y0)) / image_size
+    points = np.rint(points * (grid_size - 1)).astype(np.int32)
+    silhouette = np.zeros((grid_size, grid_size), np.uint8)
+    cv2.fillPoly(silhouette, [points], 1)
+    area = cv2.countNonZero(silhouette)
+    return GroupCandidate(box, silhouette, area)
+
+
+def same_group_individual(a, b, *, across_views=False):
+    if not group_boxes_overlap(a.box, b.box, min_iou=.34 if across_views else .5,
+                               min_coverage=.75 if across_views else .85):
+        return False
+    if min(a.silhouette_area, b.silhouette_area) < 8:
+        return True
+
+    import cv2
+
+    intersection = cv2.countNonZero(cv2.bitwise_and(a.silhouette, b.silhouette))
+    union = a.silhouette_area + b.silhouette_area - intersection
+    coverage = .5 if across_views else .85
+    return intersection >= .5 * union or intersection >= coverage * min(a.silhouette_area, b.silhouette_area)
+
+
+def group_needs_tiles(boxes):
+    # Close-ups with several large subjects lose more context than they gain from zooming.
+    large = sum(max(right - left, bottom - top) >= .33 for left, top, right, bottom in boxes)
+    return large < 3 or 2 * large < len(boxes)
+
+
+def group_has_spanning_strips(boxes):
+    # Several opposing-edge boxes can be strips of a crowded scene, rather than whole bodies.
+    spanning = sum((left <= .04 and right >= .96) or (top <= .04 and bottom >= .96)
+                   for left, top, right, bottom in boxes)
+    return spanning >= 3 and 2 * spanning >= len(boxes)
+
+
+def scan_group_view(segmenter, region, window, image_size, *, flipped=False, size=640, limit=100):
+    result = segmenter.predict(region, imgsz=size, conf=.4, max_det=limit, verbose=False)[0]
+    if result.boxes is None:
+        return []
+    proposals = []
+    polygons = result.masks.xyn if result.masks is not None else [()] * len(result.boxes)
+    for box, score, polygon in zip(result.boxes.xyxyn.cpu().tolist(), result.boxes.conf.cpu().tolist(),
+                                   polygons, strict=True):
+        if flipped:
+            left, top, right, bottom = box
+            box = [1 - right, top, 1 - left, bottom]
+            if len(polygon):
+                polygon = polygon.copy()
+                polygon[:, 0] = 1 - polygon[:, 0]
+        mapped = group_box_on_image(box, window, image_size)
+        if mapped is not None:
+            proposals.append((score, group_candidate(mapped, polygon, window, image_size)))
+    return proposals
+
+
+def merge_group_views(views, *, discard_isolated_fragments=False):
+    # Retain a few alternate crops without letting one view dominate a body's proposals.
+    proposals = sorted(((score, index, candidate) for index, view in enumerate(views)
+                        for score, candidate in view), key=lambda item: item[0], reverse=True)
+    groups = []
+    for score, index, candidate in proposals:
+        group = next((group for group in groups if same_group_individual(group[0][2], candidate, across_views=True)), None)
+        if group is None:
+            groups.append([(score, index, candidate)])
+        elif len(group) < 6 and sum(previous_index == index for _, previous_index, _ in group) < 2:
+            group.append((score, index, candidate))
+    merged = []
+    for group in groups:
+        # A tiny, isolated mask in a close-up may be a claw or piece of background.
+        # Keep small bodies when another view supports them.
+        if discard_isolated_fragments and len({index for _, index, _ in group}) == 1 and all(
+            candidate.silhouette is not None and
+            candidate.silhouette_area < .0015 * candidate.silhouette.size and
+            max(candidate.box[2] - candidate.box[0], candidate.box[3] - candidate.box[1]) < .1
+            for _, _, candidate in group
+        ):
+            continue
+        merged.append([candidate for _, _, candidate in group])
+    return merged[:100]
+
+
+def scan_group_tiles(segmenter, image, windows):
+    return [proposal for window in windows for proposal in
+            scan_group_view(segmenter, image.crop(window), window, image.size, limit=25)]
+
+
+def confirm_group_tiles(segmenter, image, windows):
+    from PIL import Image, ImageOps
+
+    upright = [(score, candidate) for score, candidate in scan_group_tiles(segmenter, image, windows)
+               if candidate.silhouette_area >= 8]
+    if not upright:
+        return []
+
+    # A spurious strip may come back in tiles. Check that a distinct view finds
+    # the same body silhouette before passing any of these crops to the classifier.
+    turned = image.transpose(Image.Transpose.ROTATE_90)
+    turned_windows = iter(group_scan_windows(*turned.size, force_tiles=True))
+    next(turned_windows)
+    corroborating = []
+    for _, candidate in scan_group_tiles(segmenter, turned, turned_windows):
+        if candidate.silhouette_area >= 8:
+            left, top, right, bottom = candidate.box
+            corroborating.append(GroupCandidate(
+                [1 - bottom, left, 1 - top, right],
+                np.ascontiguousarray(np.rot90(candidate.silhouette, -1)),
+                candidate.silhouette_area,
+            ))
+
+    matched = [(score, candidate) for score, candidate in upright
+               if any(same_group_individual(candidate, other) for other in corroborating)]
+    if not matched:
+        # The segmenter can miss bodies when the image is rotated. Compare
+        # against mirrored tiles with their boxes and masks mapped back.
+        corroborating = [candidate for window in windows for _, candidate in
+                         scan_group_view(segmenter, ImageOps.mirror(image.crop(window)),
+                                         window, image.size, flipped=True, limit=25)
+                         if candidate.silhouette_area >= 8]
+        matched = [(score, candidate) for score, candidate in upright
+                   if any(same_group_individual(candidate, other) for other in corroborating)]
+    return merge_group_views([matched])
+
+
+def locate_group_candidates(segmenter, image):
+    from PIL import ImageEnhance, ImageFilter, ImageOps
+
+    windows = iter(group_scan_windows(*image.size))
+    full_window = next(windows)
+    full = scan_group_view(segmenter, image, full_window, image.size)
+    full_boxes = [candidate.box for _, candidate in full]
+    if group_has_spanning_strips(full_boxes):
+        recovery_windows = iter(group_scan_windows(*image.size, force_tiles=True))
+        next(recovery_windows)
+        return confirm_group_tiles(segmenter, image, list(recovery_windows)), True
+    if group_needs_tiles(full_boxes):
+        tiles = scan_group_tiles(segmenter, image, windows)
+        tiles.sort(key=lambda proposal: proposal[0], reverse=True)
+        return [[candidate] for _, candidate in (full + tiles)[:100]], False
+
+    # Wider views preserve the bodies of nearby animals when a tile would cut them in half.
+    mirror = ImageOps.mirror(image)
+    reduced_color = ImageEnhance.Color(mirror).enhance(.4)
+    views = [full,
+             scan_group_view(segmenter, mirror, full_window, image.size, flipped=True),
+             scan_group_view(segmenter, reduced_color, full_window, image.size, flipped=True, size=768)]
+    softened = mirror.filter(ImageFilter.GaussianBlur(min(3, max(image.size) / 640)))
+    views.append(scan_group_view(segmenter, softened, full_window, image.size, flipped=True, size=768))
+    root = Path(__file__).resolve().parent.parent
+    extra_path = root / os.environ.get('SHRIMP_COLOR_MODEL_PATH', 'models/shell_color_v2/body_mask.pt')
+    try:
+        stat = extra_path.stat()
+        second_model = load_group_segmenter(str(extra_path), stat.st_mtime_ns, stat.st_size)
+        views.append(scan_group_view(second_model, mirror, full_window, image.size, flipped=True))
+    except (OSError, ValueError, RuntimeError) as exc:
+        print(f'Additional body model unavailable: {exc}', file=sys.stderr)
+    return merge_group_views(views, discard_isolated_fragments=True), True
+
+
+def check_group_body(classifier, image, candidate, label, threshold, *, small_body=False):
+    from PIL import Image, ImageFilter
+
+    if candidate.silhouette is None:
+        return True
+    left, top, right, bottom = candidate.box
+    mask_height, mask_width = candidate.silhouette.shape
+    box_area = (right - left) * (bottom - top) * mask_width * mask_height
+    if small_body:
+        if candidate.silhouette_area >= .015 * candidate.silhouette.size:
+            return True
+    elif candidate.silhouette_area >= .25 * box_area:
+        return True
+
+    # A loose box can contain claws, netting or a neighbor. Check that the visible
+    # body still supports its label when detail outside its outline is blurred.
+    x0, y0, x1, y1 = group_crop_bounds(image, candidate.box)
+    crop = image.crop((x0, y0, x1, y1))
+    scale_x, scale_y = mask_width / image.width, mask_height / image.height
+    mask = Image.fromarray(candidate.silhouette * 255).transform(
+        crop.size, Image.Transform.AFFINE, (scale_x, 0, x0 * scale_x, 0, scale_y, y0 * scale_y),
+        resample=Image.Resampling.BILINEAR)
+    blur_radius = max(crop.size) / (10 if small_body else 24)
+    softened = Image.composite(crop, crop.filter(ImageFilter.GaussianBlur(blur_radius)), mask)
+    softened.thumbnail((448, 448))
+    views = [softened, softened.resize((224, 224), Image.Resampling.LANCZOS)]
+    results = classifier.predict(views, imgsz=224, embed=None, verbose=False)
+    return any(result.names[result.probs.top1] == label and float(result.probs.top1conf) * 100 >= threshold
+               for result in results)
+
+
+def classify_closeup_group(classifier, image, group, threshold):
+    from PIL import Image, ImageOps
+
+    crops = [group_crop(image, candidate.box) for candidate in group]
+    stretched = [crop.resize((224, 224), Image.Resampling.LANCZOS) for crop in crops]
+    results = classifier.predict(crops + stretched + [ImageOps.mirror(crop) for crop in stretched],
+                                 imgsz=224, embed=None, verbose=False)
+    native, forward, reverse = np.asarray([result.probs.data.detach().cpu().numpy() for result in results]).reshape(3, len(group), -1)
+    # The square view keeps the whole body when the standard center crop would trim it.
+    normalized = (forward + reverse) / 2
+    scores = np.maximum(native, normalized)
+    evidence = scores.max(axis=0)
+    label = int(evidence.argmax())
+    runner_up = np.partition(evidence, -2)[-2]
+    confidence = float(evidence[label]) * 100
+    # Align the visible box with the crop that provided the strongest evidence.
+    index = int(scores[:, label].argmax())
+    candidate = group[index]
+    species_id = results[0].names[label]
+    if (evidence[label] - runner_up < .10 or (len(group) == 1 and confidence < max(threshold, 92)) or
+            (confidence >= threshold and not check_group_body(classifier, image, candidate, species_id, threshold))):
+        confidence = 0
+    return candidate, species_id, confidence
+
+
+def classify_group_candidates(classifier, image, groups, closeup, threshold):
+    if closeup:
+        for group in groups:
+            yield classify_closeup_group(classifier, image, group, threshold)
+        return
+
+    candidates = [group[0] for group in groups]
+    for offset in range(0, len(candidates), 16):
+        batch = candidates[offset:offset + 16]
+        results = classifier.predict([group_crop(image, candidate.box) for candidate in batch],
+                                     imgsz=224, embed=None, verbose=False)
+        for candidate, result in zip(batch, results, strict=True):
+            yield candidate, result.names[result.probs.top1], float(result.probs.top1conf) * 100
+
+
+def recover_isolated_group_labels(classifier, image, boxes, threshold, *, align_body=False):
+    from PIL import Image, ImageOps
+
+    if not boxes:
+        return []
+    encoder = get_verifier()
+    if encoder is None:
+        return []
+    boxes = boxes[:8]
+    masks = isolate_group_bodies(image, boxes)
+    predictions = []
+    for body_box, outline in masks:
+        prompt = next((box for box in boxes if group_boxes_overlap(
+            box, body_box, min_iou=.45, min_coverage=.9
+        )), None)
+        if prompt is None:
+            continue
+        candidate = group_candidate(body_box, outline, (0, 0, *image.size), image.size)
+        if candidate.silhouette_area < 8 or any(
+            same_group_individual(candidate, previous) for previous, _, _ in predictions
+        ):
+            continue
+        if align_body:
+            left, top, right, bottom = [value * side for value, side in zip(
+                body_box, image.size * 2, strict=True
+            )]
+            margin = .05 * max(right - left, bottom - top)
+            pixels = (max(0, math.floor(left - margin)), max(0, math.floor(top - margin)),
+                      min(image.width, math.ceil(right + margin)), min(image.height, math.ceil(bottom + margin)))
+        else:
+            pixels = tuple(round(value * side) for value, side in zip(prompt, image.size * 2, strict=True))
+        crop = image.crop(pixels)
+        mask = Image.fromarray(candidate.silhouette * 255).resize(image.size, Image.Resampling.BICUBIC).crop(pixels)
+        isolated = Image.composite(crop, Image.new('RGB', crop.size, (116, 114, 108)), mask)
+        if align_body:
+            points = np.column_stack(np.nonzero(np.asarray(mask) > 128))[:, ::-1]
+            if len(points) < 8:
+                continue
+            _, axes = np.linalg.eigh(np.cov(points.T))
+            angle = math.degrees(math.atan2(axes[1, -1], axes[0, -1]))
+            bounds = mask.rotate(angle, expand=True).getbbox()
+            aligned = isolated.rotate(angle, expand=True, fillcolor=(116, 114, 108)).crop(bounds)
+            padded = ImageOps.pad(aligned, (224, 224), color=(116, 114, 108))
+            views = [padded, ImageOps.mirror(padded), padded.rotate(90), padded.rotate(270)]
+        else:
+            padded = ImageOps.pad(isolated, (224, 224), color=(116, 114, 108))
+            views = [padded, ImageOps.mirror(padded), isolated.resize((224, 224), Image.Resampling.LANCZOS)]
+        results = classifier.predict(views, imgsz=224, embed=None, verbose=False)
+        labels = {result.names[result.probs.top1] for result in results}
+        confidence = min(float(result.probs.top1conf) * 100 for result in results)
+        if len(labels) == 1 and confidence >= threshold:
+            label = labels.pop()
+            whole_crop = GroupCandidate([0., 0., 1., 1.], None, 0)
+            verification_crop = crop if align_body else isolated
+            if confirm_isolated_body(encoder, verification_crop, (whole_crop, label, confidence), threshold):
+                predictions.append((candidate, label, confidence))
+    return predictions
+
+
+def scan_crowded_group_center(classifier, image, predictions, threshold):
+    from PIL import ImageOps
+
+    # A closer view of the crowded interior can reveal bodies omitted by the
+    # whole-frame detector. Check the mapped region in both orientations.
+    window = tuple(round(value * side) for value, side in zip(
+        (.20, .25, .80, .90), image.size * 2, strict=True
+    ))
+    region = image.crop(window)
+    original = locate_group_bodies(region)
+    reflected = [[1 - right, top, 1 - left, bottom]
+                 for _, (left, top, right, bottom) in locate_group_bodies(ImageOps.mirror(region))]
+    proposals = []
+    for _, box in original:
+        mapped = group_box_on_image(box, window, image.size)
+        if mapped is None or not any(group_boxes_overlap(box, other) for other in reflected):
+            continue
+        if (any(group_boxes_overlap(mapped, previous.box) for previous, _, _ in predictions) or
+                any(group_boxes_overlap(mapped, other) for other in proposals)):
+            continue
+        proposals.append(mapped)
+    return recover_isolated_group_labels(classifier, image, proposals, threshold, align_body=True)
+
+
+def refine_group_boxes(segmenter, classifier, image, threshold, *, require_body_mask):
+    from PIL import ImageOps
+
+    original = locate_group_bodies(image, detailed=require_body_mask)
+    if not original:
+        return [], 0
+    mirror = ImageOps.mirror(image)
+    reflected = [[1 - right, top, 1 - left, bottom]
+                 for _, (left, top, right, bottom) in locate_group_bodies(mirror, detailed=require_body_mask)]
+    boxes = []
+    for _, box in original:
+        if (any(group_boxes_overlap(box, other, min_iou=.55, min_coverage=.96) for other in reflected) and
+                not any(group_boxes_overlap(box, other, min_iou=.54, min_coverage=.90) for other in boxes)):
+            boxes.append(box)
+        if len(boxes) == 16:
+            break
+    if not boxes:
+        return [], 0
+
+    if require_body_mask:
+        # When the initial scan found no reliable label, corroborate the new location
+        # with a higher-resolution body mask before classifying the crop.
+        window = (0, 0, *image.size)
+        masks = [candidate.box for size in (960, 1088) for _, candidate in
+                 scan_group_view(segmenter, image, window, image.size, size=size, limit=25)
+                 if candidate.silhouette_area >= 8]
+        boxes = [box for box in boxes if any(
+            group_boxes_overlap(box, mask, min_iou=.48, min_coverage=.85) and
+            group_boxes_overlap(box, mask, min_iou=.32, min_coverage=None) for mask in masks
+        )]
+    if not boxes:
+        return [], 0
+
+    views = []
+    for left, top, right, bottom in boxes:
+        for inset in (0, .06):
+            dx, dy = (right - left) * inset, (bottom - top) * inset
+            width, height = image.size
+            x0, y0 = math.floor((left + dx) * width), math.floor((top + dy) * height)
+            x1, y1 = math.ceil((right - dx) * width), math.ceil((bottom - dy) * height)
+            crop = image.crop((x0, y0, x1, y1))
+            padded = ImageOps.pad(crop, (224, 224), color=(116, 114, 108))
+            views.extend((padded, ImageOps.mirror(padded)))
+
+    results = classifier.predict(views, imgsz=224, embed=None, verbose=False)
+    predictions = []
+    for index, box in enumerate(boxes):
+        votes = results[index * 4:(index + 1) * 4]
+        labels = [result.names[result.probs.top1] for result in votes]
+        if len(set(labels)) != 1:
+            continue
+        scores = [float(result.probs.top1conf) * 100 for result in votes]
+        confidence = max(min(scores[:2]), min(scores[2:]))
+        if confidence >= threshold:
+            predictions.append((GroupCandidate(box, None, 0), labels[0], confidence))
+    if require_body_mask:
+        predictions = exclude_conflicting_group_labels(image, predictions, threshold)
+        unresolved = [box for box in boxes if not any(
+            group_boxes_overlap(box, candidate.box) for candidate, _, _ in predictions
+        )]
+        try:
+            predictions.extend(recover_isolated_group_labels(classifier, image, unresolved, threshold))
+        except (OSError, ValueError, RuntimeError) as exc:
+            print(f'Additional body isolation unavailable: {exc}', file=sys.stderr)
+        remaining = len(boxes) - len(predictions)
+        if 0 < len(predictions) < 3 and remaining > 0:
+            try:
+                extra = scan_crowded_group_center(classifier, image, predictions, threshold)
+                predictions.extend(prediction for prediction in extra if not any(
+                    same_group_individual(prediction[0], previous[0]) for previous in predictions
+                ))
+            except (OSError, ValueError, RuntimeError) as exc:
+                print(f'Crowded center scan unavailable: {exc}', file=sys.stderr)
+    else:
+        remaining = len(boxes) - len(predictions)
+    detections = [dict(species_id=label, species=classify_result(label, confidence, threshold)['species'],
+                       box=candidate.box)
+                  for candidate, label, confidence in predictions]
+    return detections, remaining
+
+
+def scan_group_image(segmenter, classifier, version, threshold, image, *, retry_eligible=False):
+    detections = []
+    identified = []
+    unidentified = []
+    candidates, closeup = locate_group_candidates(segmenter, image)
+    predictions = classify_group_candidates(classifier, image, candidates, closeup, threshold)
+    if closeup:
+        predictions = list(predictions)
+        try:
+            predictions = verify_group_predictions(image, predictions, threshold)
+        except (OSError, ValueError, RuntimeError) as exc:
+            print(f'Group species verifier unavailable: {exc}', file=sys.stderr)
+    for candidate, species_id, confidence in predictions:
+        # Check that the visible body supports the final label, including
+        # labels revised by the verifier.
+        if closeup and confidence >= threshold and not check_group_body(
+            classifier, image, candidate, species_id, threshold, small_body=True
+        ):
+            confidence = 0
+        classified = classify_result(species_id, confidence, threshold)
+        if classified['class_id'] is None:
+            unidentified.append(candidate)
+        elif not any(same_group_individual(candidate, previous) for previous in identified):
+            identified.append(candidate)
+            detections.append(dict(species_id=species_id, species=classified['species'], box=candidate.box))
+
+    overlapping = closeup and any(
+        group_boxes_overlap(candidate.box, previous.box, min_iou=.33, min_coverage=.8)
+        for index, candidate in enumerate(identified) for previous in identified[:index]
+    )
+
+    # Low-confidence proposals alone are weak evidence on non-shrimp photos.
+    no_shrimp = False
+    if not detections and (unidentified or retry_eligible):
+        try:
+            no_shrimp = assess_presence(classifier, image, version)['status'] == 'no_shrimp'
+            if no_shrimp:
+                unidentified.clear()
+        except (OSError, KeyError, ValueError, RuntimeError) as exc:
+            print(f'Group presence check unavailable: {exc}', file=sys.stderr)
+
+    if os.environ.get('SHRIMP_GROUP_LOCALIZER', '1') != '0' and (
+        overlapping or (not detections and unidentified)
+    ):
+        try:
+            refined, remaining = refine_group_boxes(segmenter, classifier, image, threshold,
+                                                    require_body_mask=not detections)
+        except (ImportError, OSError, ValueError, RuntimeError) as exc:
+            print(f'Independent group localizer unavailable: {exc}', file=sys.stderr)
+        else:
+            if refined:
+                return refined, remaining, no_shrimp
+
+    unidentified_count = 0
+    for candidate in unidentified:
+        if not any(same_group_individual(candidate, previous) for previous in identified):
+            identified.append(candidate)
+            unidentified_count += 1
+    return detections, unidentified_count, no_shrimp
+
+
+def predict_group(image_path: str):
+    from PIL import Image, ImageOps
+
+    try:
+        root = Path(__file__).resolve().parent.parent
+        checkpoint = root / os.environ.get('SHRIMP_GROUP_MODEL_PATH',
+                                           'models/segmentation_eight_v5/training/weights/best.pt')
+        stat = checkpoint.stat()
+        segmenter = load_group_segmenter(str(checkpoint), stat.st_mtime_ns, stat.st_size)
+        classifier, version = load_model()
+        threshold = get_confidence_threshold()
+
+        with Image.open(image_path) as source:
+            image = ImageOps.exif_transpose(source).convert('RGB')
+
+        retry_size = 1600
+        longest_side = max(image.size)
+        retry_eligible = longest_side < retry_size
+        with INFERENCE_LOCK:
+            detections, unidentified_count, no_shrimp = scan_group_image(
+                segmenter, classifier, version, threshold, image, retry_eligible=retry_eligible
+            )
+            if retry_eligible and not detections and not no_shrimp:
+                # Normalized boxes from the retry still align with the original.
+                scaled_size = tuple(max(1, round(side * retry_size / longest_side)) for side in image.size)
+                try:
+                    enlarged = image.resize(scaled_size, Image.Resampling.LANCZOS)
+                    retried, retry_unidentified, _ = scan_group_image(segmenter, classifier, version, threshold, enlarged)
+                    if retried:
+                        detections, unidentified_count = retried, retry_unidentified
+                except (OSError, ValueError, RuntimeError) as exc:
+                    print(f'Resized group scan unavailable: {exc}', file=sys.stderr)
+        return {'success': True, 'detections': detections, 'unidentified_count': unidentified_count}
+    except Exception as exc:
+        print(f'Group inference failed: {exc}', file=sys.stderr)
+        return {'success': False, 'error': 'Không thể nhận diện nhiều giống tôm lúc này.'}
+
+
 def predict_shrimp(image_path: str):
     start_time = time.time()
     if not get_model_path().is_file():
@@ -256,5 +839,5 @@ if __name__ == "__main__":
         sys.exit(1)
 
     img_arg = sys.argv[1]
-    res = predict_shrimp(img_arg)
+    res = predict_group(img_arg) if sys.argv[2:] == ['--group'] else predict_shrimp(img_arg)
     print(json.dumps(res, ensure_ascii=False, indent=2))

@@ -52,6 +52,10 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   User: 'User',
+  ShrimpProduct: 'ShrimpProduct',
+  ShrimpCartItem: 'ShrimpCartItem',
+  ShopDeliverySettings: 'ShopDeliverySettings',
+  ShrimpOrder: 'ShrimpOrder',
   OAuthAccount: 'OAuthAccount',
   OtpToken: 'OtpToken',
   Session: 'Session',
@@ -97,6 +101,69 @@ export const UserScalarFieldEnum = {
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+export const ShrimpProductScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  scientificName: 'scientificName',
+  description: 'description',
+  unit: 'unit',
+  smallPrice: 'smallPrice',
+  mediumPrice: 'mediumPrice',
+  adultPrice: 'adultPrice',
+  isActive: 'isActive',
+  image: 'image',
+  imageData: 'imageData',
+  imageMime: 'imageMime',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ShrimpProductScalarFieldEnum = (typeof ShrimpProductScalarFieldEnum)[keyof typeof ShrimpProductScalarFieldEnum]
+
+
+export const ShrimpCartItemScalarFieldEnum = {
+  userId: 'userId',
+  productId: 'productId',
+  size: 'size',
+  condition: 'condition',
+  quantity: 'quantity',
+  createdAt: 'createdAt'
+} as const
+
+export type ShrimpCartItemScalarFieldEnum = (typeof ShrimpCartItemScalarFieldEnum)[keyof typeof ShrimpCartItemScalarFieldEnum]
+
+
+export const ShopDeliverySettingsScalarFieldEnum = {
+  id: 'id',
+  originAddress: 'originAddress',
+  baseFee: 'baseFee',
+  feePerKm: 'feePerKm',
+  maxLiveKm: 'maxLiveKm',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ShopDeliverySettingsScalarFieldEnum = (typeof ShopDeliverySettingsScalarFieldEnum)[keyof typeof ShopDeliverySettingsScalarFieldEnum]
+
+
+export const ShrimpOrderScalarFieldEnum = {
+  id: 'id',
+  code: 'code',
+  requestId: 'requestId',
+  userId: 'userId',
+  recipient: 'recipient',
+  phone: 'phone',
+  address: 'address',
+  paymentMethod: 'paymentMethod',
+  bankAccount: 'bankAccount',
+  items: 'items',
+  total: 'total',
+  shippingFee: 'shippingFee',
+  createdAt: 'createdAt'
+} as const
+
+export type ShrimpOrderScalarFieldEnum = (typeof ShrimpOrderScalarFieldEnum)[keyof typeof ShrimpOrderScalarFieldEnum]
 
 
 export const OAuthAccountScalarFieldEnum = {
@@ -247,6 +314,13 @@ export const NullableJsonNullValueInput = {
 } as const
 
 export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
 export const QueryMode = {
