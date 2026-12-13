@@ -7,8 +7,10 @@ import {
   Delete,
   Get,
   Module,
+  NotFoundException,
   Param,
   ParseIntPipe,
+  ParseUUIDPipe,
   Patch,
   Post,
   Put,
@@ -35,10 +37,17 @@ import {
   SetShopCartQuantityDto,
   CreateShrimpOrderDto,
   ShopCartKeyDto,
+  ShopOrderDeliveryResponseDto,
 } from './shop.dto';
 import { ShopCartService } from './shop-cart.service';
-import { SaveShopDeliveryDto, ShopDeliveryQuoteDto } from './shop-delivery.dto';
+import {
+  SaveShopDeliveryDto,
+  ShopAddressSearchDto,
+  ShopDeliveryQuoteDto,
+} from './shop-delivery.dto';
 import { ShopDeliveryService } from './shop-delivery.service';
+import { cherryShrimpId } from './shop.catalog';
+import { AdminShopOrdersController } from './shop-orders.controller';
 
 function getBankAccount() {
   const bank = process.env.SHOP_BANK_NAME?.trim();
@@ -70,7 +79,19 @@ class ShrimpShopController {
       products: await this.stock.list(),
       bankTransferAvailable: Boolean(getBankAccount()),
       maxLiveKm: (await this.delivery.settings())?.maxLiveKm ?? null,
+      addressSearchEnabled: this.delivery.addressSearchEnabled(),
     };
+  }
+
+  @Get('store-address')
+  async storeAddress() {
+    const { originAddress } = await this.delivery.settings();
+    return { address: originAddress };
+  }
+
+  @Post('address-suggestions')
+  addressSuggestions(@Body() dto: ShopAddressSearchDto) {
+    return this.delivery.suggestAddress(dto);
   }
 
   @Post('delivery-quote')
@@ -147,6 +168,30 @@ class ShrimpShopController {
     });
   }
 
+  @Patch('orders/:id/delivery-response')
+  async deliveryResponse(
+    @CurrentUser('id') userId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ShopOrderDeliveryResponseDto,
+  ) {
+    const reason = dto.response === 'UNABLE_TO_RECEIVE' ? dto.reason!.trim() : null;
+    const where = { id, userId };
+    const { count } = await this.prisma.shrimpOrder.updateMany({
+      where: { ...where, closedAt: null, deliveryResponse: null },
+      data: {
+        deliveryResponse: dto.response,
+        deliveryReason: reason,
+        deliveryRespondedAt: new Date(),
+      },
+    });
+    const order = await this.prisma.shrimpOrder.findFirst({ where });
+    if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
+    if (!count && (order.deliveryResponse !== dto.response || order.deliveryReason !== reason)) {
+      throw new ConflictException(order.closedAt ? 'Đơn hàng của bạn đã được hủy.' : 'Bạn đã gửi phản hồi cho đơn hàng này.');
+    }
+    return order;
+  }
+
   @Post('orders')
   async createOrder(
     @CurrentUser('id') userId: string,
@@ -171,6 +216,8 @@ class ShrimpShopController {
       ).map((product) => [product.id, product]),
     );
     const items = dto.items.map(({ productId, size, condition, quantity }) => {
+      if (productId === cherryShrimpId && condition !== 'live')
+        throw new BadRequestException('Tép cảnh Cherry chỉ bán loại sống.');
       const product = products.get(productId);
       const variant = product?.variants.find((entry) => entry.size === size);
       if (!product || !variant) {
@@ -191,6 +238,7 @@ class ShrimpShopController {
         ...(condition ? { condition } : {}),
         quantity,
         name: product.name,
+        image: product.image,
         unit: product.unit,
         unitPrice: variant.price,
       };
@@ -327,6 +375,7 @@ class AdminShopProductsController {
     ShrimpShopController,
     AdminShopProductsController,
     AdminShopDeliveryController,
+    AdminShopOrdersController,
   ],
   providers: [ShopProductsService, ShopDeliveryService, ShopCartService],
 })

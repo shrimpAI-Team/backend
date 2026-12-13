@@ -8,6 +8,13 @@ import {
   Min,
 } from 'class-validator';
 
+export class ShopAddressSearchDto {
+  @IsString()
+  @Length(5, 300)
+  @Matches(/\S/)
+  input: string;
+}
+
 export class ShopDeliveryQuoteDto {
   @IsString()
   @Matches(/\S/)

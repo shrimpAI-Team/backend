@@ -202,4 +202,5 @@ Kiểm tra trạng thái máy chủ tại: **`http://localhost:4000`**
 - Chạy `npm run prisma:push` để cập nhật các bảng giao hàng.
 - Bật [Google Maps Routes API](https://developers.google.com/maps/documentation/routes/get-api-key) và đặt khóa máy chủ trong `SHOP_GOOGLE_ROUTES_API_KEY` ở `.env`, sau đó khởi động lại backend.
 - Trong cổng quản trị, vào **Cài đặt → Cước giao hàng** để nhập địa chỉ gửi, phí cố định, phí mỗi km và giới hạn giao tôm sống.
+- Để gợi ý địa chỉ tại Việt Nam, bật [Places API (New)](https://developers.google.com/maps/documentation/places/web-service/place-autocomplete) và đặt khóa máy chủ trong `SHOP_GOOGLE_PLACES_API_KEY`. Để nhúng bản đồ, bật [Maps Embed API](https://developers.google.com/maps/documentation/embed/get-api-key), giới hạn khóa theo tên miền cửa hàng và đặt khóa đó trong `VITE_GOOGLE_MAPS_EMBED_KEY` của frontend. Khởi động lại backend và build lại frontend sau khi cấu hình.
 - Giỏ hàng tra quãng đường khi khách bấm **Tính phí giao hàng**. Phí bằng phí cố định cộng phí theo số km đường bộ, làm tròn quãng đường lên từng km. Báo giá có hiệu lực 10 phút và được kiểm tra lại khi đặt đơn.

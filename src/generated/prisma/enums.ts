@@ -44,6 +44,14 @@ export const ShrimpPaymentMethod = {
 export type ShrimpPaymentMethod = (typeof ShrimpPaymentMethod)[keyof typeof ShrimpPaymentMethod]
 
 
+export const ShrimpDeliveryResponse = {
+  RECEIVED: 'RECEIVED',
+  UNABLE_TO_RECEIVE: 'UNABLE_TO_RECEIVE'
+} as const
+
+export type ShrimpDeliveryResponse = (typeof ShrimpDeliveryResponse)[keyof typeof ShrimpDeliveryResponse]
+
+
 export const PondJournalKind = {
   WATER: 'WATER',
   FEED: 'FEED',

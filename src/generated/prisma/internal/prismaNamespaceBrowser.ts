@@ -173,6 +173,11 @@ export const ShrimpOrderScalarFieldEnum = {
   items: 'items',
   total: 'total',
   shippingFee: 'shippingFee',
+  paidAt: 'paidAt',
+  deliveryResponse: 'deliveryResponse',
+  deliveryReason: 'deliveryReason',
+  deliveryRespondedAt: 'deliveryRespondedAt',
+  closedAt: 'closedAt',
   createdAt: 'createdAt'
 } as const
 

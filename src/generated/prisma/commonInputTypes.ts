@@ -292,6 +292,13 @@ export type IntNullableFilter<$PrismaModel = never> = {
   not?: Prisma.NestedIntNullableFilter<$PrismaModel> | number | null
 }
 
+export type EnumShrimpDeliveryResponseNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.ShrimpDeliveryResponse | Prisma.EnumShrimpDeliveryResponseFieldRefInput<$PrismaModel> | null
+  in?: $Enums.ShrimpDeliveryResponse[] | Prisma.ListEnumShrimpDeliveryResponseFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.ShrimpDeliveryResponse[] | Prisma.ListEnumShrimpDeliveryResponseFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumShrimpDeliveryResponseNullableFilter<$PrismaModel> | $Enums.ShrimpDeliveryResponse | null
+}
+
 export type EnumShrimpPaymentMethodWithAggregatesFilter<$PrismaModel = never> = {
   equals?: $Enums.ShrimpPaymentMethod | Prisma.EnumShrimpPaymentMethodFieldRefInput<$PrismaModel>
   in?: $Enums.ShrimpPaymentMethod[] | Prisma.ListEnumShrimpPaymentMethodFieldRefInput<$PrismaModel>
@@ -370,6 +377,16 @@ export type IntNullableWithAggregatesFilter<$PrismaModel = never> = {
   _sum?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _min?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _max?: Prisma.NestedIntNullableFilter<$PrismaModel>
+}
+
+export type EnumShrimpDeliveryResponseNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ShrimpDeliveryResponse | Prisma.EnumShrimpDeliveryResponseFieldRefInput<$PrismaModel> | null
+  in?: $Enums.ShrimpDeliveryResponse[] | Prisma.ListEnumShrimpDeliveryResponseFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.ShrimpDeliveryResponse[] | Prisma.ListEnumShrimpDeliveryResponseFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumShrimpDeliveryResponseNullableWithAggregatesFilter<$PrismaModel> | $Enums.ShrimpDeliveryResponse | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumShrimpDeliveryResponseNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumShrimpDeliveryResponseNullableFilter<$PrismaModel>
 }
 
 export type EnumOtpPurposeFilter<$PrismaModel = never> = {
@@ -692,6 +709,13 @@ export type NestedEnumShrimpPaymentMethodFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumShrimpPaymentMethodFilter<$PrismaModel> | $Enums.ShrimpPaymentMethod
 }
 
+export type NestedEnumShrimpDeliveryResponseNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.ShrimpDeliveryResponse | Prisma.EnumShrimpDeliveryResponseFieldRefInput<$PrismaModel> | null
+  in?: $Enums.ShrimpDeliveryResponse[] | Prisma.ListEnumShrimpDeliveryResponseFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.ShrimpDeliveryResponse[] | Prisma.ListEnumShrimpDeliveryResponseFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumShrimpDeliveryResponseNullableFilter<$PrismaModel> | $Enums.ShrimpDeliveryResponse | null
+}
+
 export type NestedEnumShrimpPaymentMethodWithAggregatesFilter<$PrismaModel = never> = {
   equals?: $Enums.ShrimpPaymentMethod | Prisma.EnumShrimpPaymentMethodFieldRefInput<$PrismaModel>
   in?: $Enums.ShrimpPaymentMethod[] | Prisma.ListEnumShrimpPaymentMethodFieldRefInput<$PrismaModel>
@@ -775,6 +799,16 @@ export type NestedFloatNullableFilter<$PrismaModel = never> = {
   gt?: number | Prisma.FloatFieldRefInput<$PrismaModel>
   gte?: number | Prisma.FloatFieldRefInput<$PrismaModel>
   not?: Prisma.NestedFloatNullableFilter<$PrismaModel> | number | null
+}
+
+export type NestedEnumShrimpDeliveryResponseNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ShrimpDeliveryResponse | Prisma.EnumShrimpDeliveryResponseFieldRefInput<$PrismaModel> | null
+  in?: $Enums.ShrimpDeliveryResponse[] | Prisma.ListEnumShrimpDeliveryResponseFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.ShrimpDeliveryResponse[] | Prisma.ListEnumShrimpDeliveryResponseFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumShrimpDeliveryResponseNullableWithAggregatesFilter<$PrismaModel> | $Enums.ShrimpDeliveryResponse | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumShrimpDeliveryResponseNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumShrimpDeliveryResponseNullableFilter<$PrismaModel>
 }
 
 export type NestedEnumOtpPurposeFilter<$PrismaModel = never> = {

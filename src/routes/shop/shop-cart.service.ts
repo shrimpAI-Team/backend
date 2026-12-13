@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../shared/prisma/prisma.service';
+import { cherryShrimpId } from './shop.catalog';
 import {
   AddShopCartItemDto,
   AdjustShopCartItemDto,
@@ -19,7 +20,11 @@ export class ShopCartService {
 
   list(userId: string) {
     return this.prisma.shrimpCartItem.findMany({
-      where: { userId, product: { isActive: true } },
+      where: {
+        userId,
+        product: { isActive: true },
+        OR: [{ productId: { not: cherryShrimpId } }, { condition: 'live' }],
+      },
       select: { productId: true, size: true, condition: true, quantity: true },
       orderBy: [
         { createdAt: 'asc' },
@@ -34,6 +39,7 @@ export class ShopCartService {
     userId: string,
     { productId, size, condition, quantity }: AddShopCartItemDto,
   ) {
+    this.validateCondition(productId, condition);
     const count = await this.prisma.$executeRaw`
       INSERT INTO "ShrimpCartItem" ("userId", "productId", "size", "condition", "quantity")
       SELECT ${userId}, p."id", ${size}, ${condition}, ${quantity}
@@ -66,6 +72,7 @@ export class ShopCartService {
     item: AdjustShopCartItemDto | SetShopCartQuantityDto,
   ) {
     const { productId, size, condition } = item;
+    this.validateCondition(productId, condition);
     const key = { userId, productId, size, condition };
     const delta = 'delta' in item ? item.delta : null;
     const quantity = 'quantity' in item ? item.quantity : null;
@@ -106,6 +113,7 @@ export class ShopCartService {
     userId: string,
     { productId, size, condition, newSize }: ChangeShopCartSizeDto,
   ) {
+    this.validateCondition(productId, condition);
     if (newSize === size) return this.list(userId);
     await this.prisma.$transaction(async (tx) => {
       // Lock existing rows in a stable order before a move or merge.
@@ -144,6 +152,11 @@ export class ShopCartService {
       });
     });
     return this.list(userId);
+  }
+
+  private validateCondition(productId: string, condition: string) {
+    if (productId === cherryShrimpId && condition !== 'live')
+      throw new BadRequestException('Tép cảnh Cherry chỉ bán loại sống.');
   }
 
   async remove(userId: string, { productId, size, condition }: ShopCartKeyDto) {

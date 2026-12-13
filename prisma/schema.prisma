@@ -120,6 +120,11 @@ model ShopDeliverySettings {
   updatedAt     DateTime @updatedAt
 }
 
+enum ShrimpDeliveryResponse {
+  RECEIVED
+  UNABLE_TO_RECEIVE
+}
+
 model ShrimpOrder {
   id            String              @id @default(uuid())
   code          String              @unique
@@ -134,10 +139,17 @@ model ShrimpOrder {
   items         Json
   total         Int
   shippingFee   Int?
+  paidAt        DateTime?
+  deliveryResponse ShrimpDeliveryResponse?
+  deliveryReason String?
+  deliveryRespondedAt DateTime?
+  closedAt DateTime?
   createdAt     DateTime            @default(now())
 
   @@unique([userId, requestId])
   @@index([userId, createdAt])
+  @@index([paidAt])
+  @@index([deliveryRespondedAt])
 }
 
 model OAuthAccount {

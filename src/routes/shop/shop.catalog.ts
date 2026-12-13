@@ -1,4 +1,5 @@
 export const sizes = ['small', 'medium', 'adult'] as const;
+export const cherryShrimpId = 'tep_kieng';
 
 function product(
   id: string,
@@ -78,7 +79,7 @@ export const initialShrimpProducts = [
     [110000, 160000, 215000],
   ),
   product(
-    'tep_kieng',
+    cherryShrimpId,
     'Tép cảnh (Cherry Shrimp)',
     'Neocaridina davidi',
     'Tép cảnh Cherry là dạng màu đỏ của Neocaridina davidi, một loài tép nước ngọt cỡ nhỏ thường gặp trong bể thủy sinh.',

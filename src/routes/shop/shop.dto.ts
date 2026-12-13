@@ -70,6 +70,17 @@ export class ChangeShopCartSizeDto extends ShopCartKeyDto {
   newSize: ShopCartKeyDto['size'];
 }
 
+export class ShopOrderDeliveryResponseDto {
+  @IsIn(['RECEIVED', 'UNABLE_TO_RECEIVE'])
+  response: 'RECEIVED' | 'UNABLE_TO_RECEIVE';
+
+  @ValidateIf((dto: ShopOrderDeliveryResponseDto) => dto.response === 'UNABLE_TO_RECEIVE')
+  @IsString()
+  @Matches(/\S/, { message: 'Vui lòng nhập lý do không thể nhận hàng.' })
+  @MaxLength(500)
+  reason?: string;
+}
+
 export class CreateShrimpOrderDto {
   @ValidateIf((_: CreateShrimpOrderDto, value: unknown) => value !== undefined)
   @IsBoolean()
@@ -90,13 +101,15 @@ export class CreateShrimpOrderDto {
   requestId: string;
 
   @IsString()
-  @Matches(/\S/)
+  @Matches(/^\p{L}.*$/u, {
+    message: 'Tên người nhận phải bắt đầu bằng chữ cái, không có khoảng trắng hoặc ký tự đặc biệt ở đầu.',
+  })
   @MaxLength(100)
   recipient: string;
 
   @IsString()
-  @Matches(/^(0\d{9}|\+84\d{9})$/, {
-    message: 'Số điện thoại nhận hàng không hợp lệ.',
+  @Matches(/^0[0-9]{9}$/, {
+    message: 'Số điện thoại nhận hàng phải có đúng 10 chữ số và bắt đầu bằng số 0.',
   })
   phone: string;
 

@@ -47,6 +47,11 @@ export type ShrimpOrderMinAggregateOutputType = {
   paymentMethod: $Enums.ShrimpPaymentMethod | null
   total: number | null
   shippingFee: number | null
+  paidAt: Date | null
+  deliveryResponse: $Enums.ShrimpDeliveryResponse | null
+  deliveryReason: string | null
+  deliveryRespondedAt: Date | null
+  closedAt: Date | null
   createdAt: Date | null
 }
 
@@ -61,6 +66,11 @@ export type ShrimpOrderMaxAggregateOutputType = {
   paymentMethod: $Enums.ShrimpPaymentMethod | null
   total: number | null
   shippingFee: number | null
+  paidAt: Date | null
+  deliveryResponse: $Enums.ShrimpDeliveryResponse | null
+  deliveryReason: string | null
+  deliveryRespondedAt: Date | null
+  closedAt: Date | null
   createdAt: Date | null
 }
 
@@ -77,6 +87,11 @@ export type ShrimpOrderCountAggregateOutputType = {
   items: number
   total: number
   shippingFee: number
+  paidAt: number
+  deliveryResponse: number
+  deliveryReason: number
+  deliveryRespondedAt: number
+  closedAt: number
   createdAt: number
   _all: number
 }
@@ -103,6 +118,11 @@ export type ShrimpOrderMinAggregateInputType = {
   paymentMethod?: true
   total?: true
   shippingFee?: true
+  paidAt?: true
+  deliveryResponse?: true
+  deliveryReason?: true
+  deliveryRespondedAt?: true
+  closedAt?: true
   createdAt?: true
 }
 
@@ -117,6 +137,11 @@ export type ShrimpOrderMaxAggregateInputType = {
   paymentMethod?: true
   total?: true
   shippingFee?: true
+  paidAt?: true
+  deliveryResponse?: true
+  deliveryReason?: true
+  deliveryRespondedAt?: true
+  closedAt?: true
   createdAt?: true
 }
 
@@ -133,6 +158,11 @@ export type ShrimpOrderCountAggregateInputType = {
   items?: true
   total?: true
   shippingFee?: true
+  paidAt?: true
+  deliveryResponse?: true
+  deliveryReason?: true
+  deliveryRespondedAt?: true
+  closedAt?: true
   createdAt?: true
   _all?: true
 }
@@ -236,6 +266,11 @@ export type ShrimpOrderGroupByOutputType = {
   items: runtime.JsonValue
   total: number
   shippingFee: number | null
+  paidAt: Date | null
+  deliveryResponse: $Enums.ShrimpDeliveryResponse | null
+  deliveryReason: string | null
+  deliveryRespondedAt: Date | null
+  closedAt: Date | null
   createdAt: Date
   _count: ShrimpOrderCountAggregateOutputType | null
   _avg: ShrimpOrderAvgAggregateOutputType | null
@@ -275,6 +310,11 @@ export type ShrimpOrderWhereInput = {
   items?: Prisma.JsonFilter<"ShrimpOrder">
   total?: Prisma.IntFilter<"ShrimpOrder"> | number
   shippingFee?: Prisma.IntNullableFilter<"ShrimpOrder"> | number | null
+  paidAt?: Prisma.DateTimeNullableFilter<"ShrimpOrder"> | Date | string | null
+  deliveryResponse?: Prisma.EnumShrimpDeliveryResponseNullableFilter<"ShrimpOrder"> | $Enums.ShrimpDeliveryResponse | null
+  deliveryReason?: Prisma.StringNullableFilter<"ShrimpOrder"> | string | null
+  deliveryRespondedAt?: Prisma.DateTimeNullableFilter<"ShrimpOrder"> | Date | string | null
+  closedAt?: Prisma.DateTimeNullableFilter<"ShrimpOrder"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"ShrimpOrder"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
 }
@@ -292,6 +332,11 @@ export type ShrimpOrderOrderByWithRelationInput = {
   items?: Prisma.SortOrder
   total?: Prisma.SortOrder
   shippingFee?: Prisma.SortOrderInput | Prisma.SortOrder
+  paidAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  deliveryResponse?: Prisma.SortOrderInput | Prisma.SortOrder
+  deliveryReason?: Prisma.SortOrderInput | Prisma.SortOrder
+  deliveryRespondedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  closedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
 }
@@ -313,6 +358,11 @@ export type ShrimpOrderWhereUniqueInput = Prisma.AtLeast<{
   items?: Prisma.JsonFilter<"ShrimpOrder">
   total?: Prisma.IntFilter<"ShrimpOrder"> | number
   shippingFee?: Prisma.IntNullableFilter<"ShrimpOrder"> | number | null
+  paidAt?: Prisma.DateTimeNullableFilter<"ShrimpOrder"> | Date | string | null
+  deliveryResponse?: Prisma.EnumShrimpDeliveryResponseNullableFilter<"ShrimpOrder"> | $Enums.ShrimpDeliveryResponse | null
+  deliveryReason?: Prisma.StringNullableFilter<"ShrimpOrder"> | string | null
+  deliveryRespondedAt?: Prisma.DateTimeNullableFilter<"ShrimpOrder"> | Date | string | null
+  closedAt?: Prisma.DateTimeNullableFilter<"ShrimpOrder"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"ShrimpOrder"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
 }, "id" | "code" | "userId_requestId">
@@ -330,6 +380,11 @@ export type ShrimpOrderOrderByWithAggregationInput = {
   items?: Prisma.SortOrder
   total?: Prisma.SortOrder
   shippingFee?: Prisma.SortOrderInput | Prisma.SortOrder
+  paidAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  deliveryResponse?: Prisma.SortOrderInput | Prisma.SortOrder
+  deliveryReason?: Prisma.SortOrderInput | Prisma.SortOrder
+  deliveryRespondedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  closedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.ShrimpOrderCountOrderByAggregateInput
   _avg?: Prisma.ShrimpOrderAvgOrderByAggregateInput
@@ -354,6 +409,11 @@ export type ShrimpOrderScalarWhereWithAggregatesInput = {
   items?: Prisma.JsonWithAggregatesFilter<"ShrimpOrder">
   total?: Prisma.IntWithAggregatesFilter<"ShrimpOrder"> | number
   shippingFee?: Prisma.IntNullableWithAggregatesFilter<"ShrimpOrder"> | number | null
+  paidAt?: Prisma.DateTimeNullableWithAggregatesFilter<"ShrimpOrder"> | Date | string | null
+  deliveryResponse?: Prisma.EnumShrimpDeliveryResponseNullableWithAggregatesFilter<"ShrimpOrder"> | $Enums.ShrimpDeliveryResponse | null
+  deliveryReason?: Prisma.StringNullableWithAggregatesFilter<"ShrimpOrder"> | string | null
+  deliveryRespondedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"ShrimpOrder"> | Date | string | null
+  closedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"ShrimpOrder"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"ShrimpOrder"> | Date | string
 }
 
@@ -369,6 +429,11 @@ export type ShrimpOrderCreateInput = {
   items: Prisma.JsonNullValueInput | runtime.InputJsonValue
   total: number
   shippingFee?: number | null
+  paidAt?: Date | string | null
+  deliveryResponse?: $Enums.ShrimpDeliveryResponse | null
+  deliveryReason?: string | null
+  deliveryRespondedAt?: Date | string | null
+  closedAt?: Date | string | null
   createdAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutShrimpOrdersInput
 }
@@ -386,6 +451,11 @@ export type ShrimpOrderUncheckedCreateInput = {
   items: Prisma.JsonNullValueInput | runtime.InputJsonValue
   total: number
   shippingFee?: number | null
+  paidAt?: Date | string | null
+  deliveryResponse?: $Enums.ShrimpDeliveryResponse | null
+  deliveryReason?: string | null
+  deliveryRespondedAt?: Date | string | null
+  closedAt?: Date | string | null
   createdAt?: Date | string
 }
 
@@ -401,6 +471,11 @@ export type ShrimpOrderUpdateInput = {
   items?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   total?: Prisma.IntFieldUpdateOperationsInput | number
   shippingFee?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveryResponse?: Prisma.NullableEnumShrimpDeliveryResponseFieldUpdateOperationsInput | $Enums.ShrimpDeliveryResponse | null
+  deliveryReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRespondedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutShrimpOrdersNestedInput
 }
@@ -418,6 +493,11 @@ export type ShrimpOrderUncheckedUpdateInput = {
   items?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   total?: Prisma.IntFieldUpdateOperationsInput | number
   shippingFee?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveryResponse?: Prisma.NullableEnumShrimpDeliveryResponseFieldUpdateOperationsInput | $Enums.ShrimpDeliveryResponse | null
+  deliveryReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRespondedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -434,6 +514,11 @@ export type ShrimpOrderCreateManyInput = {
   items: Prisma.JsonNullValueInput | runtime.InputJsonValue
   total: number
   shippingFee?: number | null
+  paidAt?: Date | string | null
+  deliveryResponse?: $Enums.ShrimpDeliveryResponse | null
+  deliveryReason?: string | null
+  deliveryRespondedAt?: Date | string | null
+  closedAt?: Date | string | null
   createdAt?: Date | string
 }
 
@@ -449,6 +534,11 @@ export type ShrimpOrderUpdateManyMutationInput = {
   items?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   total?: Prisma.IntFieldUpdateOperationsInput | number
   shippingFee?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveryResponse?: Prisma.NullableEnumShrimpDeliveryResponseFieldUpdateOperationsInput | $Enums.ShrimpDeliveryResponse | null
+  deliveryReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRespondedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -465,6 +555,11 @@ export type ShrimpOrderUncheckedUpdateManyInput = {
   items?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   total?: Prisma.IntFieldUpdateOperationsInput | number
   shippingFee?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveryResponse?: Prisma.NullableEnumShrimpDeliveryResponseFieldUpdateOperationsInput | $Enums.ShrimpDeliveryResponse | null
+  deliveryReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRespondedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -496,6 +591,11 @@ export type ShrimpOrderCountOrderByAggregateInput = {
   items?: Prisma.SortOrder
   total?: Prisma.SortOrder
   shippingFee?: Prisma.SortOrder
+  paidAt?: Prisma.SortOrder
+  deliveryResponse?: Prisma.SortOrder
+  deliveryReason?: Prisma.SortOrder
+  deliveryRespondedAt?: Prisma.SortOrder
+  closedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -515,6 +615,11 @@ export type ShrimpOrderMaxOrderByAggregateInput = {
   paymentMethod?: Prisma.SortOrder
   total?: Prisma.SortOrder
   shippingFee?: Prisma.SortOrder
+  paidAt?: Prisma.SortOrder
+  deliveryResponse?: Prisma.SortOrder
+  deliveryReason?: Prisma.SortOrder
+  deliveryRespondedAt?: Prisma.SortOrder
+  closedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -529,6 +634,11 @@ export type ShrimpOrderMinOrderByAggregateInput = {
   paymentMethod?: Prisma.SortOrder
   total?: Prisma.SortOrder
   shippingFee?: Prisma.SortOrder
+  paidAt?: Prisma.SortOrder
+  deliveryResponse?: Prisma.SortOrder
+  deliveryReason?: Prisma.SortOrder
+  deliveryRespondedAt?: Prisma.SortOrder
+  closedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -591,6 +701,10 @@ export type NullableIntFieldUpdateOperationsInput = {
   divide?: number
 }
 
+export type NullableEnumShrimpDeliveryResponseFieldUpdateOperationsInput = {
+  set?: $Enums.ShrimpDeliveryResponse | null
+}
+
 export type ShrimpOrderCreateWithoutUserInput = {
   id?: string
   code: string
@@ -603,6 +717,11 @@ export type ShrimpOrderCreateWithoutUserInput = {
   items: Prisma.JsonNullValueInput | runtime.InputJsonValue
   total: number
   shippingFee?: number | null
+  paidAt?: Date | string | null
+  deliveryResponse?: $Enums.ShrimpDeliveryResponse | null
+  deliveryReason?: string | null
+  deliveryRespondedAt?: Date | string | null
+  closedAt?: Date | string | null
   createdAt?: Date | string
 }
 
@@ -618,6 +737,11 @@ export type ShrimpOrderUncheckedCreateWithoutUserInput = {
   items: Prisma.JsonNullValueInput | runtime.InputJsonValue
   total: number
   shippingFee?: number | null
+  paidAt?: Date | string | null
+  deliveryResponse?: $Enums.ShrimpDeliveryResponse | null
+  deliveryReason?: string | null
+  deliveryRespondedAt?: Date | string | null
+  closedAt?: Date | string | null
   createdAt?: Date | string
 }
 
@@ -663,6 +787,11 @@ export type ShrimpOrderScalarWhereInput = {
   items?: Prisma.JsonFilter<"ShrimpOrder">
   total?: Prisma.IntFilter<"ShrimpOrder"> | number
   shippingFee?: Prisma.IntNullableFilter<"ShrimpOrder"> | number | null
+  paidAt?: Prisma.DateTimeNullableFilter<"ShrimpOrder"> | Date | string | null
+  deliveryResponse?: Prisma.EnumShrimpDeliveryResponseNullableFilter<"ShrimpOrder"> | $Enums.ShrimpDeliveryResponse | null
+  deliveryReason?: Prisma.StringNullableFilter<"ShrimpOrder"> | string | null
+  deliveryRespondedAt?: Prisma.DateTimeNullableFilter<"ShrimpOrder"> | Date | string | null
+  closedAt?: Prisma.DateTimeNullableFilter<"ShrimpOrder"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"ShrimpOrder"> | Date | string
 }
 
@@ -678,6 +807,11 @@ export type ShrimpOrderCreateManyUserInput = {
   items: Prisma.JsonNullValueInput | runtime.InputJsonValue
   total: number
   shippingFee?: number | null
+  paidAt?: Date | string | null
+  deliveryResponse?: $Enums.ShrimpDeliveryResponse | null
+  deliveryReason?: string | null
+  deliveryRespondedAt?: Date | string | null
+  closedAt?: Date | string | null
   createdAt?: Date | string
 }
 
@@ -693,6 +827,11 @@ export type ShrimpOrderUpdateWithoutUserInput = {
   items?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   total?: Prisma.IntFieldUpdateOperationsInput | number
   shippingFee?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveryResponse?: Prisma.NullableEnumShrimpDeliveryResponseFieldUpdateOperationsInput | $Enums.ShrimpDeliveryResponse | null
+  deliveryReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRespondedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -708,6 +847,11 @@ export type ShrimpOrderUncheckedUpdateWithoutUserInput = {
   items?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   total?: Prisma.IntFieldUpdateOperationsInput | number
   shippingFee?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveryResponse?: Prisma.NullableEnumShrimpDeliveryResponseFieldUpdateOperationsInput | $Enums.ShrimpDeliveryResponse | null
+  deliveryReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRespondedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -723,6 +867,11 @@ export type ShrimpOrderUncheckedUpdateManyWithoutUserInput = {
   items?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   total?: Prisma.IntFieldUpdateOperationsInput | number
   shippingFee?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveryResponse?: Prisma.NullableEnumShrimpDeliveryResponseFieldUpdateOperationsInput | $Enums.ShrimpDeliveryResponse | null
+  deliveryReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRespondedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -741,6 +890,11 @@ export type ShrimpOrderSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   items?: boolean
   total?: boolean
   shippingFee?: boolean
+  paidAt?: boolean
+  deliveryResponse?: boolean
+  deliveryReason?: boolean
+  deliveryRespondedAt?: boolean
+  closedAt?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["shrimpOrder"]>
@@ -758,6 +912,11 @@ export type ShrimpOrderSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   items?: boolean
   total?: boolean
   shippingFee?: boolean
+  paidAt?: boolean
+  deliveryResponse?: boolean
+  deliveryReason?: boolean
+  deliveryRespondedAt?: boolean
+  closedAt?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["shrimpOrder"]>
@@ -775,6 +934,11 @@ export type ShrimpOrderSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   items?: boolean
   total?: boolean
   shippingFee?: boolean
+  paidAt?: boolean
+  deliveryResponse?: boolean
+  deliveryReason?: boolean
+  deliveryRespondedAt?: boolean
+  closedAt?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["shrimpOrder"]>
@@ -792,10 +956,15 @@ export type ShrimpOrderSelectScalar = {
   items?: boolean
   total?: boolean
   shippingFee?: boolean
+  paidAt?: boolean
+  deliveryResponse?: boolean
+  deliveryReason?: boolean
+  deliveryRespondedAt?: boolean
+  closedAt?: boolean
   createdAt?: boolean
 }
 
-export type ShrimpOrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "requestId" | "userId" | "recipient" | "phone" | "address" | "paymentMethod" | "bankAccount" | "items" | "total" | "shippingFee" | "createdAt", ExtArgs["result"]["shrimpOrder"]>
+export type ShrimpOrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "requestId" | "userId" | "recipient" | "phone" | "address" | "paymentMethod" | "bankAccount" | "items" | "total" | "shippingFee" | "paidAt" | "deliveryResponse" | "deliveryReason" | "deliveryRespondedAt" | "closedAt" | "createdAt", ExtArgs["result"]["shrimpOrder"]>
 export type ShrimpOrderInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }
@@ -824,6 +993,11 @@ export type $ShrimpOrderPayload<ExtArgs extends runtime.Types.Extensions.Interna
     items: runtime.JsonValue
     total: number
     shippingFee: number | null
+    paidAt: Date | null
+    deliveryResponse: $Enums.ShrimpDeliveryResponse | null
+    deliveryReason: string | null
+    deliveryRespondedAt: Date | null
+    closedAt: Date | null
     createdAt: Date
   }, ExtArgs["result"]["shrimpOrder"]>
   composites: {}
@@ -1261,6 +1435,11 @@ export interface ShrimpOrderFieldRefs {
   readonly items: Prisma.FieldRef<"ShrimpOrder", 'Json'>
   readonly total: Prisma.FieldRef<"ShrimpOrder", 'Int'>
   readonly shippingFee: Prisma.FieldRef<"ShrimpOrder", 'Int'>
+  readonly paidAt: Prisma.FieldRef<"ShrimpOrder", 'DateTime'>
+  readonly deliveryResponse: Prisma.FieldRef<"ShrimpOrder", 'ShrimpDeliveryResponse'>
+  readonly deliveryReason: Prisma.FieldRef<"ShrimpOrder", 'String'>
+  readonly deliveryRespondedAt: Prisma.FieldRef<"ShrimpOrder", 'DateTime'>
+  readonly closedAt: Prisma.FieldRef<"ShrimpOrder", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"ShrimpOrder", 'DateTime'>
 }
     

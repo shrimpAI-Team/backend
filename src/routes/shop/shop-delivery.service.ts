@@ -2,16 +2,28 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
   Injectable,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { PrismaService } from '../shared/prisma/prisma.service';
-import { SaveShopDeliveryDto, ShopDeliveryQuoteDto } from './shop-delivery.dto';
+import {
+  SaveShopDeliveryDto,
+  ShopAddressSearchDto,
+  ShopDeliveryQuoteDto,
+} from './shop-delivery.dto';
+import { defaultOriginLiveDeliveryArea, regionalShippingFee } from './shop-shipping-rates';
 
 interface GeocodedAddress {
   placeId?: string;
   partialMatch?: boolean;
   type?: string[];
+}
+
+interface AddressPredictionResponse {
+  suggestions?: {
+    placePrediction?: { placeId?: string; text?: { text?: string } };
+  }[];
 }
 
 interface RouteResponse {
@@ -31,6 +43,13 @@ const exactAddressTypes = [
   'plus_code',
 ];
 const quoteTtlMs = 10 * 60 * 1000;
+const defaultDeliverySettings = {
+  originAddress: '221 đường Lý Thường Kiệt, Phú Thọ, Hồ Chí Minh',
+  baseFee: 0,
+  feePerKm: 0,
+  maxLiveKm: 120,
+  updatedAt: new Date(0),
+};
 const normalizeAddress = (address: string) =>
   address.trim().replace(/\s+/g, ' ');
 
@@ -46,8 +65,9 @@ function isPrecise(address: GeocodedAddress | undefined) {
 export class ShopDeliveryService {
   constructor(private readonly prisma: PrismaService) {}
 
-  settings() {
-    return this.prisma.shopDeliverySettings.findUnique({ where: { id: 1 } });
+  async settings() {
+    const saved = await this.prisma.shopDeliverySettings.findUnique({ where: { id: 1 } });
+    return saved ?? defaultDeliverySettings;
   }
 
   async adminSettings() {
@@ -68,15 +88,111 @@ export class ShopDeliveryService {
     });
   }
 
-  async quote(userId: string, dto: ShopDeliveryQuoteDto) {
-    const settings = await this.settings();
-    const key = process.env.SHOP_GOOGLE_ROUTES_API_KEY?.trim();
-    if (!settings || !key) {
+  addressSearchEnabled() {
+    return Boolean(process.env.SHOP_GOOGLE_PLACES_API_KEY?.trim());
+  }
+
+  async suggestAddress(dto: ShopAddressSearchDto) {
+    const key = process.env.SHOP_GOOGLE_PLACES_API_KEY?.trim();
+    if (!key)
       throw new ServiceUnavailableException(
-        'Cửa hàng chưa cấu hình tính phí giao hàng.',
+        'Gợi ý địa chỉ hiện chưa được cấu hình.',
+      );
+
+    const input = normalizeAddress(dto.input);
+    if (input.length < 5) return [];
+    try {
+      const response = await fetch(
+        'https://places.googleapis.com/v1/places:autocomplete',
+        {
+          method: 'POST',
+          signal: AbortSignal.timeout(5000),
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Goog-Api-Key': key,
+            'X-Goog-FieldMask':
+              'suggestions.placePrediction.placeId,suggestions.placePrediction.text.text',
+          },
+          body: JSON.stringify({
+            input,
+            includedRegionCodes: ['vn'],
+            regionCode: 'vn',
+            languageCode: 'vi',
+          }),
+        },
+      );
+      if (!response.ok) throw new Error('Places API request failed');
+      const result = (await response.json()) as AddressPredictionResponse;
+      return (result.suggestions ?? [])
+        .slice(0, 5)
+        .flatMap(({ placePrediction }) => {
+          const placeId = placePrediction?.placeId;
+          const address = placePrediction?.text?.text?.trim();
+          return placeId && address && address.length <= 300
+            ? [{ placeId, address }]
+            : [];
+        });
+    } catch {
+      throw new ServiceUnavailableException(
+        'Chưa lấy được gợi ý địa chỉ. Bạn vẫn có thể nhập địa chỉ đầy đủ.',
       );
     }
+  }
+
+  async quote(userId: string, dto: ShopDeliveryQuoteDto) {
     const address = normalizeAddress(dto.address);
+    const shippingFee = regionalShippingFee(address);
+    if (shippingFee === undefined) {
+      throw new BadRequestException(
+        'Chưa xác định được tỉnh hoặc thành phố. Vui lòng chọn khu vực giao hàng hoặc nhập tỉnh/thành phố ở cuối địa chỉ.',
+      );
+    }
+    const route = dto.hasLive
+      ? await this.checkLiveDelivery(address).catch((error: unknown) => {
+          if (!(error instanceof HttpException)) throw error;
+          const details = error.getResponse();
+          throw new HttpException({
+            ...(typeof details === 'string' ? { message: details } : details),
+            shippingFee,
+          }, error.getStatus());
+        })
+      : undefined;
+    const expiresAt = Date.now() + quoteTtlMs;
+    const signature = this.sign(
+      userId, address, dto.hasLive, route?.settingsVersion ?? null, shippingFee, expiresAt,
+    );
+    return {
+      shippingFee,
+      distanceMeters: route?.distanceMeters,
+      destinationPlaceId: route?.destinationPlaceId,
+      expiresAt,
+      token: `${shippingFee}.${expiresAt}.${signature}`,
+    };
+  }
+
+  private async checkLiveDelivery(address: string) {
+    const settings = await this.settings();
+    const key = process.env.SHOP_GOOGLE_ROUTES_API_KEY?.trim();
+    if (!key) {
+      // Serve the known urban zone from the default pickup point. Other
+      // pickup points and uncertain destinations still require a real route.
+      if (settings.originAddress === defaultDeliverySettings.originAddress) {
+        const area = defaultOriginLiveDeliveryArea(address);
+        if (area === 'urban-hcm' && settings.maxLiveKm >= 50) {
+          return {
+            distanceMeters: undefined,
+            destinationPlaceId: undefined,
+            settingsVersion: settings.updatedAt.getTime(),
+          };
+        }
+        if (area === 'outside-range' && settings.maxLiveKm <= 120)
+          throw new BadRequestException('Quá phạm vi giao hàng.');
+      }
+      throw new ServiceUnavailableException({
+        code: 'LIVE_DELIVERY_VERIFICATION_UNAVAILABLE',
+        message: 'Chưa thể xác minh phạm vi giao tôm sống. Vui lòng liên hệ cửa hàng.',
+      });
+    }
     let response: Response;
     try {
       response = await fetch(
@@ -114,11 +230,12 @@ export class ShopDeliveryService {
         'Chưa xác định được điểm gửi của cửa hàng.',
       );
     }
+    const destination = route.geocodingResults?.destination;
     const distanceMeters =
       route.routes?.[0]?.distanceMeters ??
       (route.routes?.length ? 0 : undefined);
     if (
-      !isPrecise(route.geocodingResults?.destination) ||
+      !isPrecise(destination) ||
       distanceMeters === undefined ||
       !Number.isSafeInteger(distanceMeters) ||
       distanceMeters < 0
@@ -127,31 +244,15 @@ export class ShopDeliveryService {
         'Chưa tìm được tuyến giao. Vui lòng nhập đủ số nhà, đường, phường hoặc xã và tỉnh hoặc thành phố.',
       );
     }
-    if (dto.hasLive && distanceMeters > settings.maxLiveKm * 1000) {
+    if (distanceMeters > settings.maxLiveKm * 1000) {
       throw new BadRequestException(
-        `Địa chỉ này vượt giới hạn giao tôm sống ${settings.maxLiveKm} km theo đường bộ.`,
+        'Quá phạm vi giao hàng.',
       );
     }
-    const shippingFee =
-      settings.baseFee + Math.ceil(distanceMeters / 1000) * settings.feePerKm;
-    if (shippingFee > 2147483647)
-      throw new BadRequestException(
-        'Phí giao hàng vượt giới hạn của một đơn hàng.',
-      );
-    const expiresAt = Date.now() + quoteTtlMs;
-    const signature = this.sign(
-      userId,
-      address,
-      dto.hasLive,
-      settings.updatedAt,
-      shippingFee,
-      expiresAt,
-    );
     return {
-      shippingFee,
       distanceMeters,
-      expiresAt,
-      token: `${shippingFee}.${expiresAt}.${signature}`,
+      destinationPlaceId: destination?.placeId,
+      settingsVersion: settings.updatedAt.getTime(),
     };
   }
 
@@ -161,20 +262,22 @@ export class ShopDeliveryService {
     hasLive: boolean,
     token: string | undefined,
   ) {
-    const settings = await this.settings();
+    const settings = hasLive ? await this.settings() : null;
+    const destination = normalizeAddress(address);
+    const expectedFee = regionalShippingFee(destination);
     const parts = token?.match(/^(\d{1,10})\.(\d{13})\.([a-f0-9]{64})$/);
-    if (settings && parts && Number(parts[2]) > Date.now()) {
+    if ((!hasLive || settings) && parts && Number(parts[2]) > Date.now()) {
       const fee = Number(parts[1]);
       const signature = this.sign(
         userId,
-        normalizeAddress(address),
+        destination,
         hasLive,
-        settings.updatedAt,
+        settings?.updatedAt.getTime() ?? null,
         fee,
         Number(parts[2]),
       );
       if (
-        timingSafeEqual(
+        fee === expectedFee && timingSafeEqual(
           Buffer.from(parts[3], 'hex'),
           Buffer.from(signature, 'hex'),
         )
@@ -184,7 +287,7 @@ export class ShopDeliveryService {
     throw new ConflictException({
       code: 'DELIVERY_QUOTE_REQUIRED',
       message:
-        'Vui lòng tính lại phí giao hàng cho địa chỉ và loại tôm đã chọn.',
+        'Phí vận chuyển đang được cập nhật. Vui lòng thử đặt hàng lại.',
     });
   }
 
@@ -192,18 +295,18 @@ export class ShopDeliveryService {
     userId: string,
     address: string,
     hasLive: boolean,
-    updatedAt: Date,
+    settingsVersion: number | null,
     fee: number,
     expiration: number,
   ) {
     return createHmac('sha256', process.env.JWT_ACCESS_SECRET!)
       .update(
         JSON.stringify([
-          'shop.delivery.v1',
+          'shop.delivery.v2',
           userId,
           address,
           hasLive,
-          updatedAt.getTime(),
+          settingsVersion,
           fee,
           expiration,
         ]),
