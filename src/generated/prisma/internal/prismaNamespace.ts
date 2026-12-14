@@ -1670,6 +1670,9 @@ export const ShrimpOrderScalarFieldEnum = {
   total: 'total',
   shippingFee: 'shippingFee',
   paidAt: 'paidAt',
+  confirmedAt: 'confirmedAt',
+  paymentTransactionId: 'paymentTransactionId',
+  paymentGatewayPayload: 'paymentGatewayPayload',
   deliveryResponse: 'deliveryResponse',
   deliveryReason: 'deliveryReason',
   deliveryRespondedAt: 'deliveryRespondedAt',
@@ -1991,14 +1994,14 @@ export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$Prisma
  * Reference to a field of type 'ShrimpDeliveryResponse'
  */
 export type EnumShrimpDeliveryResponseFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ShrimpDeliveryResponse'>
-
+    
 
 
 /**
  * Reference to a field of type 'ShrimpDeliveryResponse[]'
  */
 export type ListEnumShrimpDeliveryResponseFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ShrimpDeliveryResponse[]'>
-
+    
 
 
 /**

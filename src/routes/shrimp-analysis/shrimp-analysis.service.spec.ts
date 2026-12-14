@@ -2,7 +2,7 @@ import { ServiceUnavailableException } from '@nestjs/common';
 import { ShrimpAnalysisService } from './shrimp-analysis.service';
 
 jest.mock('fs', () => ({ ...jest.requireActual('fs'), unlinkSync: jest.fn(), writeFileSync: jest.fn() }));
-jest.mock('../shared/prisma/prisma.service', () => ({ PrismaService: class {} }));
+jest.mock('../shared/prisma/prisma.service', () => ({ PrismaService: class { } }));
 
 describe('Shrimp analysis failure contract', () => {
   it('returns all identified individuals and their boxes in a single group analysis', async () => {
@@ -31,6 +31,39 @@ describe('Shrimp analysis failure contract', () => {
       expect(fetchMock.mock.calls[0][0]).toEqual(expect.stringContaining('/predict-group'));
     } finally {
       fetchMock.mockRestore();
+    }
+  });
+
+  it('sends predictions to the configured remote engine', async () => {
+    const env = jest.replaceProperty(process, 'env', {
+      ...process.env,
+      SHRIMP_AI_ENGINE_URL: ' http://shrimp-engine:10000/ ',
+    });
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        success: true,
+        analysis_contract_version: 6,
+        species: 'Tom su',
+        confidence: 91,
+        image_content_status: 'shrimp',
+      }),
+    } as Response);
+    try {
+      const service = new ShrimpAnalysisService({} as never);
+      await service.analyze({
+        buffer: Buffer.from('image'),
+        originalname: 'shrimp.jpg',
+        mimetype: 'image/jpeg',
+        size: 5,
+      });
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://shrimp-engine:10000/predict',
+        expect.objectContaining({ method: 'POST' }),
+      );
+    } finally {
+      fetchMock.mockRestore();
+      env.restore();
     }
   });
 
@@ -121,9 +154,11 @@ describe('Shrimp analysis failure contract', () => {
     expect(service.mapToResultDto({ ...data, confidence: 35 }, 'TEST').abnormalities.assessed).toBe(false);
     expect(service.mapToResultDto({ ...data, class_id: 'tom_dat' }, 'TEST').abnormalities.assessed).toBe(false);
 
-    const control = service.mapToResultDto({ ...data, abnormalities: {
-      ...data.abnormalities, visual_sign: 'no_visible_target_sign', health_summary: 'Chưa thấy dấu hiệu mục tiêu qua ảnh',
-    } }, 'TEST');
+    const control = service.mapToResultDto({
+      ...data, abnormalities: {
+        ...data.abnormalities, visual_sign: 'no_visible_target_sign', health_summary: 'Chưa thấy dấu hiệu mục tiêu qua ảnh',
+      }
+    }, 'TEST');
     expect(control.abnormalities).toMatchObject({ assessed: true, abnormalDetected: false });
     expect(control.alerts).toEqual([]);
   });
@@ -150,8 +185,10 @@ describe('Shrimp analysis failure contract', () => {
   it('rejects invalid inference and excludes unvalidated measurements', () => {
     const service = Object.create(ShrimpAnalysisService.prototype) as any;
     expect(() => service.mapToResultDto({ species: 'Tôm sú', confidence: 'invalid' }, 'TEST')).toThrow();
-    const result = service.mapToResultDto({ species: 'Tôm sú', confidence: 90, image_content_status: 'shrimp',
-      health_status: 'Khỏe mạnh', size_metrics: { estimated_length_cm: '15 cm' } }, 'TEST');
+    const result = service.mapToResultDto({
+      species: 'Tôm sú', confidence: 90, image_content_status: 'shrimp',
+      health_status: 'Khỏe mạnh', size_metrics: { estimated_length_cm: '15 cm' }
+    }, 'TEST');
     expect(result.identificationStatus).toBe('identified');
     expect(result.healthStatus).toBe('Chưa đánh giá');
     expect(result.sizeMetrics).toBeUndefined();
@@ -164,8 +201,10 @@ describe('Shrimp analysis failure contract', () => {
     service.pythonApiUrl = 'http://localhost:8000';
     service.prisma = { shrimpAnalysis: { create: jest.fn() } };
     const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
-      ok: true, json: async () => ({ success: true, analysis_contract_version: 6, species: 'Không phát hiện tôm', confidence: 0,
-        image_content_status: 'no_shrimp', identification_status: 'no_shrimp' }),
+      ok: true, json: async () => ({
+        success: true, analysis_contract_version: 6, species: 'Không phát hiện tôm', confidence: 0,
+        image_content_status: 'no_shrimp', identification_status: 'no_shrimp'
+      }),
     } as Response);
     try {
       const result = await service.analyze({ buffer: Buffer.from('image'), originalname: 'anime.jpg', mimetype: 'image/jpeg', size: 5 }, 'user-id');

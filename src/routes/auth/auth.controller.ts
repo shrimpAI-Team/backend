@@ -175,9 +175,6 @@ export class AuthController {
     const primaryCookie = this.getCookieName(clientType);
     const token =
       req.cookies?.[primaryCookie] ??
-      (clientType === 'admin'
-        ? req.cookies?.[REFRESH_COOKIE]
-        : req.cookies?.[ADMIN_REFRESH_COOKIE]) ??
       (req.body as any)?.refreshToken;
 
     if (!token) {

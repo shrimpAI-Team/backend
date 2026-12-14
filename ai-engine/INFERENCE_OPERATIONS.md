@@ -25,6 +25,23 @@ not a measured probability that the answer is correct.
 
 ## Configuration
 
+### Render
+
+Create a Python **Private Service** from the backend repository in the same
+workspace and region as NestJS. Use `ai-engine` as its root directory.
+
+- Build command: `pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu && pip install -r requirements.txt`
+- Start command: `uvicorn server:app --host 0.0.0.0 --port ${PORT:-10000}`
+- Health check path: `/health`. This endpoint loads and validates the model and
+  presence gate before reporting success.
+
+In the NestJS service's Environment settings, set `SHRIMP_AI_ENGINE_URL` to
+the Python service's internal address from **Connect → Internal**, with the
+`http://` scheme and port. Deploy the updated backend and test an image
+through the application. The backend appends `/predict` itself.
+
+### Local development
+
 Both FastAPI and CLI fallback use the same Python configuration. Relative model
 paths resolve against `ai-engine`, independently of the working directory:
 

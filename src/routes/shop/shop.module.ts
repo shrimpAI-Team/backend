@@ -6,6 +6,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   Module,
   NotFoundException,
   Param,
@@ -14,11 +15,16 @@ import {
   Patch,
   Post,
   Put,
+  Query,
+  Req,
+  Res,
   UploadedFiles,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
-import { Prisma } from '../../generated/prisma/client';
+import type { Request, Response } from 'express';
+import * as QRCode from 'qrcode';
+import { Prisma, ShrimpPaymentMethod } from '../../generated/prisma/client';
 import { CurrentUser } from '../shared/decorators/current-user.decorator';
 import { Public } from '../shared/decorators/public.decorator';
 import { Roles } from '../shared/decorators/roles.decorator';
@@ -48,12 +54,17 @@ import {
 import { ShopDeliveryService } from './shop-delivery.service';
 import { cherryShrimpId } from './shop.catalog';
 import { AdminShopOrdersController } from './shop-orders.controller';
+import { ShopOrderLifecycleService } from './shop-order-lifecycle.service';
+import { ShopPaymentService } from './shop-payment.service';
+import { buildVietQrPayload, resolveVietQrBin } from './vietqr.util';
 
 function getBankAccount() {
   const bank = process.env.SHOP_BANK_NAME?.trim();
   const number = process.env.SHOP_BANK_ACCOUNT?.trim();
   const holder = process.env.SHOP_BANK_HOLDER?.trim();
-  return bank && number && holder ? { bank, number, holder } : null;
+  if (!bank || !number || !holder) return null;
+  const bin = resolveVietQrBin(bank, process.env.SHOP_BANK_BIN);
+  return { bank, number, holder, ...(bin ? { bin } : {}) };
 }
 
 const productPhotoFields = [
@@ -71,6 +82,7 @@ class ShrimpShopController {
     private readonly stock: ShopProductsService,
     private readonly delivery: ShopDeliveryService,
     private readonly cart: ShopCartService,
+    private readonly payment: ShopPaymentService,
   ) {}
 
   @Get('products')
@@ -78,6 +90,7 @@ class ShrimpShopController {
     return {
       products: await this.stock.list(),
       bankTransferAvailable: Boolean(getBankAccount()),
+      ...this.payment.getAvailability(),
       maxLiveKm: (await this.delivery.settings())?.maxLiveKm ?? null,
       addressSearchEnabled: this.delivery.addressSearchEnabled(),
     };
@@ -168,6 +181,130 @@ class ShrimpShopController {
     });
   }
 
+  @Get('orders/:id')
+  async orderDetail(
+    @CurrentUser('id') userId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    const order = await this.prisma.shrimpOrder.findFirst({
+      where: { id, userId },
+    });
+    if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
+    return order;
+  }
+
+  @Post('orders/:id/vnpay-url')
+  createVnpayUrl(
+    @CurrentUser('id') userId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: Request,
+  ) {
+    const clientIp =
+      (req.headers['x-forwarded-for'] as string | undefined) ||
+      req.ip ||
+      req.socket?.remoteAddress;
+    return this.payment.createVnpayPaymentUrl(id, userId, clientIp);
+  }
+
+  @Post('orders/:id/momo-create')
+  createMomoPayment(
+    @CurrentUser('id') userId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.payment.createMomoPayment(id, userId);
+  }
+
+  @Get('orders/:id/bank-transfer-qr')
+  async bankTransferQr(
+    @CurrentUser('id') userId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    const order = await this.orderDetail(userId, id);
+    if (order.paymentMethod !== 'BANK_TRANSFER') {
+      throw new BadRequestException(
+        'Đơn hàng không sử dụng phương thức chuyển khoản ngân hàng.',
+      );
+    }
+    if (order.closedAt) {
+      throw new ConflictException('Đơn hàng đã được hủy hoặc đóng.');
+    }
+    if (order.paidAt) {
+      throw new ConflictException('Đơn hàng này đã được thanh toán.');
+    }
+
+    const savedAccount = order.bankAccount as
+      | { bank?: string; number?: string; holder?: string; bin?: string }
+      | null;
+    const fallbackAccount = getBankAccount();
+    const bank = savedAccount?.bank || fallbackAccount?.bank;
+    const number = savedAccount?.number || fallbackAccount?.number;
+    const holder = savedAccount?.holder || fallbackAccount?.holder;
+    if (!bank || !number || !holder) {
+      throw new BadRequestException('Thông tin tài khoản ngân hàng chưa sẵn sàng.');
+    }
+    const bin = resolveVietQrBin(
+      bank,
+      savedAccount?.bin || process.env.SHOP_BANK_BIN,
+    );
+    const qrPayload = bin
+      ? buildVietQrPayload({
+          bin,
+          accountNumber: number,
+          amount: order.total,
+          description: order.code,
+        })
+      : null;
+    const qrDataUrl = qrPayload
+      ? await QRCode.toDataURL(qrPayload, { width: 260, margin: 1 })
+      : null;
+
+    return {
+      orderId: order.id,
+      code: order.code,
+      total: order.total,
+      bank,
+      number,
+      holder,
+      bin: bin ?? null,
+      transferContent: order.code,
+      qrPayload,
+      qrDataUrl,
+    };
+  }
+
+  @Public()
+  @Get('payments/vnpay-ipn')
+  vnpayIpn(@Query() query: Record<string, string>) {
+    return this.payment.handleVnpayIpn(query);
+  }
+
+  @Public()
+  @Get('payments/vnpay-return')
+  async vnpayReturn(
+    @Query() query: Record<string, string>,
+    @Res() res: Response,
+  ) {
+    const outcome = await this.payment.handleVnpayReturn(query);
+    res.redirect(this.payment.getFrontendOrdersUrl(outcome));
+  }
+
+  @Public()
+  @HttpCode(204)
+  @Post('payments/momo-ipn')
+  async momoIpn(@Body() body: Record<string, unknown>) {
+    await this.payment.handleMomoIpn(body);
+  }
+
+  @Public()
+  @Get('payments/momo-return')
+  async momoReturn(
+    @Query() query: Record<string, string>,
+    @Res() res: Response,
+  ) {
+    const outcome = await this.payment.handleMomoReturn(query);
+    res.redirect(this.payment.getFrontendOrdersUrl(outcome));
+  }
+
   @Patch('orders/:id/delivery-response')
   async deliveryResponse(
     @CurrentUser('id') userId: string,
@@ -205,6 +342,16 @@ class ShrimpShopController {
       dto.paymentMethod === 'BANK_TRANSFER' ? getBankAccount() : null;
     if (dto.paymentMethod === 'BANK_TRANSFER' && !bankAccount) {
       throw new BadRequestException('Chuyển khoản hiện chưa khả dụng.');
+    }
+    if (dto.paymentMethod === 'VNPAY' && !this.payment.isVnpayConfigured()) {
+      throw new BadRequestException(
+        'Cổng VNPay chưa được cấu hình (thiếu VNP_TMN_CODE hoặc VNP_HASH_SECRET trong backend/.env).',
+      );
+    }
+    if (dto.paymentMethod === 'MOMO' && !this.payment.isMomoConfigured()) {
+      throw new BadRequestException(
+        'Cổng MoMo chưa được cấu hình (thiếu MOMO_PARTNER_CODE, MOMO_ACCESS_KEY hoặc MOMO_SECRET_KEY trong backend/.env).',
+      );
     }
     const seen = new Set<string>();
     const products = new Map(
@@ -277,7 +424,7 @@ class ShrimpShopController {
       recipient: dto.recipient.trim(),
       phone: dto.phone,
       address: dto.address.trim(),
-      paymentMethod: dto.paymentMethod,
+      paymentMethod: dto.paymentMethod as ShrimpPaymentMethod,
       ...(bankAccount ? { bankAccount } : {}),
       items,
       shippingFee,
@@ -377,6 +524,12 @@ class AdminShopProductsController {
     AdminShopDeliveryController,
     AdminShopOrdersController,
   ],
-  providers: [ShopProductsService, ShopDeliveryService, ShopCartService],
+  providers: [
+    ShopProductsService,
+    ShopDeliveryService,
+    ShopCartService,
+    ShopOrderLifecycleService,
+    ShopPaymentService,
+  ],
 })
 export class ShrimpShopModule {}

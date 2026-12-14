@@ -64,6 +64,9 @@ model User {
 enum ShrimpPaymentMethod {
   COD
   BANK_TRANSFER
+  ONLINE_PAYMENT
+  VNPAY
+  MOMO
 }
 
 model ShrimpProduct {
@@ -137,9 +140,12 @@ model ShrimpOrder {
   paymentMethod ShrimpPaymentMethod
   bankAccount   Json?
   items         Json
-  total         Int
-  shippingFee   Int?
-  paidAt        DateTime?
+  total                Int
+  shippingFee          Int?
+  paidAt               DateTime?
+  confirmedAt          DateTime?
+  paymentTransactionId String?
+  paymentGatewayPayload Json?
   deliveryResponse ShrimpDeliveryResponse?
   deliveryReason String?
   deliveryRespondedAt DateTime?
@@ -149,6 +155,7 @@ model ShrimpOrder {
   @@unique([userId, requestId])
   @@index([userId, createdAt])
   @@index([paidAt])
+  @@index([confirmedAt])
   @@index([deliveryRespondedAt])
 }
 

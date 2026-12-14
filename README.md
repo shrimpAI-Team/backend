@@ -142,8 +142,6 @@ DATABASE_URL="postgresql://admin:password@localhost:5433/shrimp_vision?schema=pu
 POSTGRES_USER=admin
 POSTGRES_PASSWORD=password
 POSTGRES_DB=shrimp_vision
-POSTGRES_PORT=5433
-POSTGRES_HOST=localhost
 
 # Cổng máy chủ & Tên miền cho phép (CORS)
 NODE_ENV=dev

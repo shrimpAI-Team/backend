@@ -68,12 +68,11 @@ export class AdminService {
     let aiStatus = 'UNKNOWN';
     let aiEngineType = 'Microservice (FastAPI)';
     try {
-      const resp = await fetch('http://127.0.0.1:8000/docs', {
-        method: 'HEAD',
+      const resp = await fetch(`${this.shrimpService.pythonApiUrl}/health`, {
         signal: AbortSignal.timeout(1500),
       });
       if (resp.ok) {
-        aiStatus = 'FASTAPI_ONLINE (Port 8000)';
+        aiStatus = 'FASTAPI_ONLINE';
       } else {
         aiStatus = 'FASTAPI_OFFLINE (Fallback Python Engine)';
       }
