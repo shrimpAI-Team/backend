@@ -100,7 +100,7 @@ export class AuthService {
       },
     });
 
-    await this.mail.sendOtp(user.email, code, purpose, ttl);
+    return this.mail.sendOtp(user.email, code, purpose, ttl);
   }
 
   /** Xác thực + tiêu thụ OTP, đếm số lần sai */
@@ -189,8 +189,17 @@ export class AuthService {
     );
   }
 
+  /** Tự xác thực email khi SMTP không gửi được và cấp phiên đăng nhập ngay */
+  private async autoVerifyAndGrantTokens(user: User, device: DeviceInfo) {
+    const verified = await this.prisma.user.update({
+      where: { id: user.id },
+      data: { emailVerifiedAt: new Date() },
+    });
+    return this.grantTokens(verified, device);
+  }
+
   // ═══════════════ ĐĂNG KÝ ═══════════════
-  async register(dto: RegisterDto) {
+  async register(dto: RegisterDto, device: DeviceInfo) {
     const email = dto.email.toLowerCase().trim();
     const existing = await this.prisma.user.findUnique({ where: { email } });
 
@@ -209,7 +218,11 @@ export class AuthService {
         data: { email, password: passwordHash, name: dto.name },
       });
 
-    await this.issueOtp(user, 'REGISTER');
+    const emailSent = await this.issueOtp(user, 'REGISTER');
+    if (!emailSent) {
+      return this.autoVerifyAndGrantTokens(user, device);
+    }
+
     return {
       status: 'OTP_SENT' as const,
       email,
@@ -234,8 +247,12 @@ export class AuthService {
 
   async resendOtp(email: string, purpose: OtpPurpose = 'REGISTER') {
     const user = await this.findByEmailOrFail(email);
-    await this.issueOtp(user, purpose);
-    return { message: 'Đã gửi lại mã OTP' };
+    const emailSent = await this.issueOtp(user, purpose);
+    return {
+      message: emailSent
+        ? 'Đã gửi lại mã OTP'
+        : 'Máy chủ tạm không gửi được email SMTP, vui lòng kiểm tra log hoặc đăng nhập trực tiếp',
+    };
   }
 
   // ═══════════════ ĐĂNG NHẬP ═══════════════
@@ -256,7 +273,10 @@ export class AuthService {
       throw new ForbiddenException('Tài khoản đã bị vô hiệu hoá');
 
     if (!user.emailVerifiedAt) {
-      await this.issueOtp(user, 'REGISTER');
+      const emailSent = await this.issueOtp(user, 'REGISTER');
+      if (!emailSent) {
+        return this.autoVerifyAndGrantTokens(user, device);
+      }
       return {
         status: 'EMAIL_UNVERIFIED' as const,
         email: user.email,

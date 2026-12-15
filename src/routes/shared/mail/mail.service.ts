@@ -15,16 +15,28 @@ const SUBJECTS: Record<OtpKind, string> = {
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
-  private transporter: nodemailer.Transporter;
+  private readonly transporter: nodemailer.Transporter | null;
 
   constructor(private readonly config: ConfigService) {
-    const mail = this.config.get('mail');
-    this.transporter = nodemailer.createTransport({
-      host: mail.host,
-      port: mail.port,
-      secure: mail.port === 465,
-      auth: { user: mail.user, pass: mail.pass },
-    });
+    const mail = this.config.get<{
+      host?: string;
+      port?: number;
+      user?: string;
+      pass?: string;
+    }>('mail');
+    if (mail?.host && mail?.user && mail?.pass) {
+      this.transporter = nodemailer.createTransport({
+        host: mail.host,
+        port: mail.port ?? 587,
+        secure: (mail.port ?? 587) === 465,
+        auth: { user: mail.user, pass: mail.pass },
+        connectionTimeout: 4000,
+        greetingTimeout: 4000,
+        socketTimeout: 6000,
+      });
+    } else {
+      this.transporter = null;
+    }
   }
 
   async sendOtp(
@@ -32,7 +44,7 @@ export class MailService {
     code: string,
     purpose: OtpKind,
     ttlMinutes: number,
-  ) {
+  ): Promise<boolean> {
     const html = `
       <div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:auto">
         <h2 style="color:#111827">${SUBJECTS[purpose]}</h2>
@@ -43,6 +55,12 @@ export class MailService {
     this.logger.log(
       `[OTP] Mã xác thực gửi tới ${to} (${purpose}): [ ${code} ] - Hết hạn sau ${ttlMinutes} phút`,
     );
+    if (!this.transporter) {
+      this.logger.warn(
+        `Chưa cấu hình SMTP đầy đủ, bỏ qua gửi email OTP tới ${to}.`,
+      );
+      return false;
+    }
     try {
       await this.transporter.sendMail({
         from: this.config.get('mail.from'),
@@ -50,18 +68,17 @@ export class MailService {
         subject: SUBJECTS[purpose],
         html,
       });
+      return true;
     } catch (e) {
-      this.logger.error(`Không gửi được email tới ${to}: ${(e as Error).message}`);
-      if (this.config.get('env') === 'production') {
-        throw e;
-      }
       this.logger.warn(
-        `[DEV MODE] Bỏ qua lỗi gửi mail SMTP. Bạn có thể sử dụng mã OTP trên: ${code}`,
+        `Không gửi được email OTP tới ${to} (${(e as Error).message}); bỏ qua lỗi SMTP.`,
       );
+      return false;
     }
   }
 
   async sendNewDeviceAlert(to: string, deviceName: string, ip?: string) {
+    if (!this.transporter) return;
     await this.transporter.sendMail({
       from: this.config.get('mail.from'),
       to,
