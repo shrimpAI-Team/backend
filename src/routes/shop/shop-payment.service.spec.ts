@@ -18,12 +18,6 @@ function makeService(overrides: Record<string, string> = {}) {
     VNP_HASH_SECRET: 'VNPAY_TEST_SECRET_KEY_123456',
     VNP_URL: 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html',
     VNP_RETURN_URL: 'http://127.0.0.1:4000/shrimp-shop/payments/vnpay-return',
-    MOMO_PARTNER_CODE: 'MOMOTEST',
-    MOMO_ACCESS_KEY: 'MOMO_ACCESS_123',
-    MOMO_SECRET_KEY: 'MOMO_SECRET_123',
-    MOMO_ENDPOINT: 'https://test-payment.momo.vn/v2/gateway/api/create',
-    MOMO_REDIRECT_URL: 'http://127.0.0.1:4000/shrimp-shop/payments/momo-return',
-    MOMO_IPN_URL: 'http://127.0.0.1:4000/shrimp-shop/payments/momo-ipn',
     FRONTEND_URL: 'http://localhost:5174',
     ...overrides,
   };
@@ -68,30 +62,7 @@ function signVnpay(params: Record<string, string>, secret: string): string {
     .digest('hex');
 }
 
-function signMomoCallback(
-  payload: Record<string, string | number>,
-  accessKey: string,
-  secretKey: string,
-): string {
-  const raw = [
-    `accessKey=${accessKey}`,
-    `amount=${payload.amount ?? ''}`,
-    `extraData=${payload.extraData ?? ''}`,
-    `message=${payload.message ?? ''}`,
-    `orderId=${payload.orderId ?? ''}`,
-    `orderInfo=${payload.orderInfo ?? ''}`,
-    `orderType=${payload.orderType ?? ''}`,
-    `partnerCode=${payload.partnerCode ?? ''}`,
-    `payType=${payload.payType ?? ''}`,
-    `requestId=${payload.requestId ?? ''}`,
-    `responseTime=${payload.responseTime ?? ''}`,
-    `resultCode=${payload.resultCode ?? ''}`,
-    `transId=${payload.transId ?? ''}`,
-  ].join('&');
-  return createHmac('sha256', secretKey).update(raw).digest('hex');
-}
-
-describe('ShopPaymentService (VNPay & MoMo)', () => {
+describe('ShopPaymentService (VNPay)', () => {
   afterEach(() => {
     jest.restoreAllMocks();
   });
@@ -136,7 +107,6 @@ describe('ShopPaymentService (VNPay & MoMo)', () => {
       total: 455000,
       paidAt: null,
       closedAt: null,
-      createdAt: new Date(),
     });
     prisma.shrimpOrder.updateMany.mockResolvedValue({ count: 1 });
 
@@ -183,7 +153,6 @@ describe('ShopPaymentService (VNPay & MoMo)', () => {
       total: 455000,
       paidAt: null,
       closedAt: null,
-      createdAt: new Date(),
     });
     const wrongAmount: Record<string, string> = {
       vnp_TmnCode: envMap.VNP_TMN_CODE,
@@ -221,82 +190,6 @@ describe('ShopPaymentService (VNPay & MoMo)', () => {
 
     const res = await service.handleVnpayIpn(params);
     expect(res.RspCode).toBe('02');
-    expect(prisma.shrimpOrder.updateMany).not.toHaveBeenCalled();
-  });
-
-  it('creates a signed MoMo payment session and validates MoMo IPN signature', async () => {
-    const { service, prisma, envMap } = makeService();
-    prisma.shrimpOrder.findFirst.mockResolvedValue({
-      id: 'order-2',
-      code: 'TOMMOMO99',
-      userId: 'user-1',
-      paymentMethod: 'MOMO',
-      total: 250000,
-      paidAt: null,
-      closedAt: null,
-      createdAt: new Date(),
-    });
-
-    const fetchSpy = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        resultCode: 0,
-        payUrl: 'https://test-payment.momo.vn/pay/abc',
-        qrCodeUrl: 'momo://app?action=payWithApp&amount=250000',
-      }),
-    } as Response);
-
-    const created = await service.createMomoPayment('order-2', 'user-1');
-    expect(created.payUrl).toBe('https://test-payment.momo.vn/pay/abc');
-    expect(created.qrDataUrl).toMatch(/^data:image\/png;base64,/);
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
-
-    const extraData = Buffer.from(
-      JSON.stringify({ orderCode: 'TOMMOMO99' }),
-      'utf8',
-    ).toString('base64');
-    prisma.shrimpOrder.findUnique.mockResolvedValue({
-      id: 'order-2',
-      code: 'TOMMOMO99',
-      total: 250000,
-      paidAt: null,
-      closedAt: null,
-      createdAt: new Date(),
-    });
-    prisma.shrimpOrder.updateMany.mockResolvedValue({ count: 1 });
-
-    const ipnBody: Record<string, string | number> = {
-      partnerCode: envMap.MOMO_PARTNER_CODE,
-      orderId: 'TOMMOMO99_ABC',
-      requestId: 'TOMMOMO99-ABC',
-      amount: 250000,
-      orderInfo: 'Thanh toan don hang TOMMOMO99',
-      orderType: 'momo_wallet',
-      transId: 400123456,
-      resultCode: 0,
-      message: 'Successful.',
-      payType: 'qr',
-      responseTime: 1700000000000,
-      extraData,
-    };
-    ipnBody.signature = signMomoCallback(
-      ipnBody,
-      envMap.MOMO_ACCESS_KEY,
-      envMap.MOMO_SECRET_KEY,
-    );
-
-    await service.handleMomoIpn(ipnBody);
-    expect(prisma.shrimpOrder.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { id: 'order-2', paidAt: null, closedAt: null },
-        data: expect.objectContaining({
-          paymentTransactionId: '400123456',
-        }),
-      }),
-    );
-
-    prisma.shrimpOrder.updateMany.mockClear();
-    await service.handleMomoIpn({ ...ipnBody, signature: 'tampered' });
     expect(prisma.shrimpOrder.updateMany).not.toHaveBeenCalled();
   });
 

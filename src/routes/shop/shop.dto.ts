@@ -118,8 +118,8 @@ export class CreateShrimpOrderDto {
   @MaxLength(300)
   address: string;
 
-  @IsIn(['COD', 'BANK_TRANSFER', 'VNPAY', 'MOMO'])
-  paymentMethod: 'COD' | 'BANK_TRANSFER' | 'VNPAY' | 'MOMO';
+  @IsIn(['COD', 'BANK_TRANSFER', 'VNPAY'])
+  paymentMethod: 'COD' | 'BANK_TRANSFER' | 'VNPAY';
 
   @IsArray()
   @ArrayMinSize(1)

@@ -6,7 +6,6 @@ import {
   Controller,
   Delete,
   Get,
-  HttpCode,
   Module,
   NotFoundException,
   Param,
@@ -206,14 +205,6 @@ class ShrimpShopController {
     return this.payment.createVnpayPaymentUrl(id, userId, clientIp);
   }
 
-  @Post('orders/:id/momo-create')
-  createMomoPayment(
-    @CurrentUser('id') userId: string,
-    @Param('id', ParseUUIDPipe) id: string,
-  ) {
-    return this.payment.createMomoPayment(id, userId);
-  }
-
   @Get('orders/:id/bank-transfer-qr')
   async bankTransferQr(
     @CurrentUser('id') userId: string,
@@ -288,23 +279,6 @@ class ShrimpShopController {
     res.redirect(this.payment.getFrontendOrdersUrl(outcome));
   }
 
-  @Public()
-  @HttpCode(204)
-  @Post('payments/momo-ipn')
-  async momoIpn(@Body() body: Record<string, unknown>) {
-    await this.payment.handleMomoIpn(body);
-  }
-
-  @Public()
-  @Get('payments/momo-return')
-  async momoReturn(
-    @Query() query: Record<string, string>,
-    @Res() res: Response,
-  ) {
-    const outcome = await this.payment.handleMomoReturn(query);
-    res.redirect(this.payment.getFrontendOrdersUrl(outcome));
-  }
-
   @Patch('orders/:id/delivery-response')
   async deliveryResponse(
     @CurrentUser('id') userId: string,
@@ -346,11 +320,6 @@ class ShrimpShopController {
     if (dto.paymentMethod === 'VNPAY' && !this.payment.isVnpayConfigured()) {
       throw new BadRequestException(
         'Cổng VNPay chưa được cấu hình (thiếu VNP_TMN_CODE hoặc VNP_HASH_SECRET trong backend/.env).',
-      );
-    }
-    if (dto.paymentMethod === 'MOMO' && !this.payment.isMomoConfigured()) {
-      throw new BadRequestException(
-        'Cổng MoMo chưa được cấu hình (thiếu MOMO_PARTNER_CODE, MOMO_ACCESS_KEY hoặc MOMO_SECRET_KEY trong backend/.env).',
       );
     }
     const seen = new Set<string>();

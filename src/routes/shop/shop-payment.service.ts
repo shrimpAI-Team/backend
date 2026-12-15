@@ -3,11 +3,9 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
-  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import * as QRCode from 'qrcode';
 import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../shared/prisma/prisma.service';
 import { ShopOrderLifecycleService } from './shop-order-lifecycle.service';
@@ -19,7 +17,7 @@ export type VnpayIpnResult = {
 
 export type GatewayCallbackOutcome = {
   ok: boolean;
-  gateway: 'vnpay' | 'momo';
+  gateway: 'vnpay';
   orderCode?: string;
   transactionId?: string;
   reason?: string;
@@ -46,19 +44,7 @@ function normalizeClientIp(rawIp?: string): string {
   return cleaned;
 }
 
-function extractOrderCode(ref?: string, extraData?: string): string {
-  if (extraData) {
-    try {
-      const parsed = JSON.parse(
-        Buffer.from(extraData, 'base64').toString('utf8'),
-      ) as { orderCode?: unknown };
-      if (typeof parsed.orderCode === 'string' && parsed.orderCode.trim()) {
-        return parsed.orderCode.trim();
-      }
-    } catch {
-      // Fall back to parsing the transaction reference prefix.
-    }
-  }
+function extractOrderCode(ref?: string): string {
   return (ref || '').split(/[-_]/)[0]?.trim() || '';
 }
 
@@ -75,8 +61,6 @@ function buildSortedQueryString(params: Record<string, string>): string {
 
 @Injectable()
 export class ShopPaymentService {
-  private readonly logger = new Logger(ShopPaymentService.name);
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
@@ -106,41 +90,14 @@ export class ShopPaymentService {
     };
   }
 
-  private getMomoConfig() {
-    const port = this.env('PORT', '4000');
-    return {
-      partnerCode: this.env('MOMO_PARTNER_CODE'),
-      accessKey: this.env('MOMO_ACCESS_KEY'),
-      secretKey: this.env('MOMO_SECRET_KEY'),
-      endpoint: this.env(
-        'MOMO_ENDPOINT',
-        'https://test-payment.momo.vn/v2/gateway/api/create',
-      ),
-      redirectUrl: this.env(
-        'MOMO_REDIRECT_URL',
-        `http://127.0.0.1:${port}/shrimp-shop/payments/momo-return`,
-      ),
-      ipnUrl: this.env(
-        'MOMO_IPN_URL',
-        `http://127.0.0.1:${port}/shrimp-shop/payments/momo-ipn`,
-      ),
-    };
-  }
-
   isVnpayConfigured(): boolean {
     const cfg = this.getVnpayConfig();
     return Boolean(cfg.tmnCode && cfg.hashSecret);
   }
 
-  isMomoConfigured(): boolean {
-    const cfg = this.getMomoConfig();
-    return Boolean(cfg.partnerCode && cfg.accessKey && cfg.secretKey);
-  }
-
   getAvailability() {
     return {
       vnpayAvailable: this.isVnpayConfigured(),
-      momoAvailable: this.isMomoConfigured(),
     };
   }
 
@@ -171,7 +128,7 @@ export class ShopPaymentService {
   private async loadOwnedOrderForGateway(
     orderId: string,
     userId: string,
-    expectedMethod: 'VNPAY' | 'MOMO',
+    expectedMethod: 'VNPAY',
   ) {
     const order = await this.prisma.shrimpOrder.findFirst({
       where: { id: orderId, userId },
@@ -417,278 +374,6 @@ export class ShopPaymentService {
       this.allowVerifiedReturnFallback(),
     );
     return outcome;
-  }
-
-  async createMomoPayment(
-    orderId: string,
-    userId: string,
-  ): Promise<{
-    payUrl: string;
-    qrCodeUrl: string | null;
-    qrDataUrl: string;
-    orderCode: string;
-    amount: number;
-  }> {
-    const cfg = this.getMomoConfig();
-    if (!cfg.partnerCode || !cfg.accessKey || !cfg.secretKey) {
-      throw new BadRequestException(
-        'Cổng MoMo chưa được cấu hình (thiếu MOMO_PARTNER_CODE, MOMO_ACCESS_KEY hoặc MOMO_SECRET_KEY trong backend/.env).',
-      );
-    }
-    const order = await this.loadOwnedOrderForGateway(orderId, userId, 'MOMO');
-
-    const timestamp = Date.now().toString(36).toUpperCase();
-    const requestId = `${order.code}-${timestamp}`;
-    const momoOrderId = `${order.code}_${timestamp}`;
-    const amount = order.total;
-    const orderInfo = `Thanh toan don hang ${order.code}`;
-    const requestType = 'payWithMethod';
-    const extraData = Buffer.from(
-      JSON.stringify({ orderCode: order.code }),
-      'utf8',
-    ).toString('base64');
-
-    const rawSignature = [
-      `accessKey=${cfg.accessKey}`,
-      `amount=${amount}`,
-      `extraData=${extraData}`,
-      `ipnUrl=${cfg.ipnUrl}`,
-      `orderId=${momoOrderId}`,
-      `orderInfo=${orderInfo}`,
-      `partnerCode=${cfg.partnerCode}`,
-      `redirectUrl=${cfg.redirectUrl}`,
-      `requestId=${requestId}`,
-      `requestType=${requestType}`,
-    ].join('&');
-
-    const signature = createHmac('sha256', cfg.secretKey)
-      .update(rawSignature)
-      .digest('hex');
-
-    let response: globalThis.Response;
-    try {
-      response = await fetch(cfg.endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({
-          partnerCode: cfg.partnerCode,
-          partnerName: 'ShrimpAI',
-          storeId: 'ShrimpAI',
-          requestId,
-          amount,
-          orderId: momoOrderId,
-          orderInfo,
-          redirectUrl: cfg.redirectUrl,
-          ipnUrl: cfg.ipnUrl,
-          lang: 'vi',
-          requestType,
-          autoCapture: true,
-          extraData,
-          signature,
-        }),
-      });
-    } catch (err) {
-      this.logger.warn(
-        `MoMo create fetch error (${cfg.endpoint}): ${err instanceof Error ? err.message : String(err)}`,
-      );
-      throw new BadRequestException(
-        'Không thể kết nối tới cổng thanh toán MoMo.',
-      );
-    }
-
-    const payload = (await response.json().catch(() => null)) as {
-      resultCode?: number;
-      message?: string;
-      payUrl?: string;
-      qrCodeUrl?: string;
-    } | null;
-
-    if (!response.ok || !payload || payload.resultCode !== 0 || !payload.payUrl) {
-      this.logger.warn(
-        `MoMo create rejected (${cfg.endpoint}) status=${response.status} resultCode=${payload?.resultCode ?? 'none'} message=${payload?.message ?? 'non-json'}`,
-      );
-      throw new BadRequestException(
-        payload?.message ||
-          `Cổng MoMo từ chối tạo giao dịch thanh toán (HTTP ${response.status}).`,
-      );
-    }
-
-    const qrTarget = payload.qrCodeUrl || payload.payUrl;
-    const qrDataUrl = await QRCode.toDataURL(qrTarget, {
-      width: 280,
-      margin: 1,
-    });
-
-    return {
-      payUrl: payload.payUrl,
-      qrCodeUrl: payload.qrCodeUrl ?? null,
-      qrDataUrl,
-      orderCode: order.code,
-      amount: order.total,
-    };
-  }
-
-  verifyMomoSignature(payload: Record<string, unknown>): boolean {
-    const cfg = this.getMomoConfig();
-    if (!cfg.accessKey || !cfg.secretKey) return false;
-    const signature =
-      typeof payload.signature === 'string' ? payload.signature : '';
-    if (!signature) return false;
-
-    const field = (key: string) =>
-      payload[key] === undefined || payload[key] === null
-        ? ''
-        : String(payload[key]);
-
-    const rawSignature = [
-      `accessKey=${cfg.accessKey}`,
-      `amount=${field('amount')}`,
-      `extraData=${field('extraData')}`,
-      `message=${field('message')}`,
-      `orderId=${field('orderId')}`,
-      `orderInfo=${field('orderInfo')}`,
-      `orderType=${field('orderType')}`,
-      `partnerCode=${field('partnerCode')}`,
-      `payType=${field('payType')}`,
-      `requestId=${field('requestId')}`,
-      `responseTime=${field('responseTime')}`,
-      `resultCode=${field('resultCode')}`,
-      `transId=${field('transId')}`,
-    ].join('&');
-
-    const expected = createHmac('sha256', cfg.secretKey)
-      .update(rawSignature)
-      .digest('hex');
-
-    return safeCompareHex(expected, signature);
-  }
-
-  private async processVerifiedMomoPayload(
-    payload: Record<string, unknown>,
-    persistPayment: boolean,
-  ): Promise<GatewayCallbackOutcome> {
-    const cfg = this.getMomoConfig();
-    if (!this.verifyMomoSignature(payload)) {
-      return {
-        ok: false,
-        gateway: 'momo',
-        reason: 'Chữ ký MoMo không hợp lệ.',
-      };
-    }
-
-    const partnerCode =
-      typeof payload.partnerCode === 'string' ? payload.partnerCode : '';
-    if (partnerCode && partnerCode !== cfg.partnerCode) {
-      return {
-        ok: false,
-        gateway: 'momo',
-        reason: 'Partner code MoMo không khớp.',
-      };
-    }
-
-    const orderCode = extractOrderCode(
-      typeof payload.orderId === 'string' ? payload.orderId : undefined,
-      typeof payload.extraData === 'string' ? payload.extraData : undefined,
-    );
-    const order = orderCode
-      ? await this.prisma.shrimpOrder.findUnique({ where: { code: orderCode } })
-      : null;
-
-    if (!order) {
-      return {
-        ok: false,
-        gateway: 'momo',
-        orderCode,
-        reason: 'Không tìm thấy đơn hàng.',
-      };
-    }
-
-    if (Number(payload.amount) !== order.total) {
-      return {
-        ok: false,
-        gateway: 'momo',
-        orderCode: order.code,
-        reason: 'Số tiền thanh toán MoMo không khớp.',
-      };
-    }
-
-    const isSuccess = Number(payload.resultCode) === 0;
-    const transactionId =
-      payload.transId !== undefined && payload.transId !== null
-        ? String(payload.transId)
-        : undefined;
-
-    if (order.paidAt) {
-      return {
-        ok: true,
-        gateway: 'momo',
-        orderCode: order.code,
-        transactionId: order.paymentTransactionId ?? transactionId,
-      };
-    }
-
-    if (isSuccess && persistPayment) {
-      if (order.closedAt) {
-        return {
-          ok: false,
-          gateway: 'momo',
-          orderCode: order.code,
-          reason: 'Đơn hàng đã bị hủy trước đó.',
-        };
-      }
-      await this.markOrderPaidIfUnpaid(order.id, transactionId || order.code, {
-        gateway: 'MOMO',
-        orderId: payload.orderId,
-        requestId: payload.requestId,
-        transId: transactionId,
-        payType: payload.payType,
-        resultCode: payload.resultCode,
-        responseTime: payload.responseTime,
-      });
-    } else if (!isSuccess && !order.closedAt) {
-      await this.lifecycle.closeUnpaidOrderAndRestoreStock(order.id, {
-        gateway: 'MOMO',
-        reason:
-          Number(payload.resultCode) === 1006
-            ? 'CANCELLED_BY_USER'
-            : 'GATEWAY_FAILED',
-        orderId: payload.orderId,
-        requestId: payload.requestId,
-        resultCode: payload.resultCode,
-        message: payload.message,
-      });
-    }
-
-    return {
-      ok: isSuccess,
-      gateway: 'momo',
-      orderCode: order.code,
-      transactionId,
-      ...(isSuccess
-        ? {}
-        : {
-            reason:
-              typeof payload.message === 'string' && payload.message
-                ? payload.message
-                : 'Thanh toán MoMo chưa thành công.',
-          }),
-    };
-  }
-
-  async handleMomoIpn(body: Record<string, unknown>): Promise<void> {
-    await this.processVerifiedMomoPayload(body, true);
-  }
-
-  async handleMomoReturn(
-    query: Record<string, string>,
-  ): Promise<GatewayCallbackOutcome> {
-    return this.processVerifiedMomoPayload(
-      query,
-      this.allowVerifiedReturnFallback(),
-    );
   }
 
   private async markOrderPaidIfUnpaid(
