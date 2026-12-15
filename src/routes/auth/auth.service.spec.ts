@@ -137,22 +137,18 @@ describe('AuthService registration SMTP fallback', () => {
     return { service, prisma, mail, sessions, baseUser };
   }
 
-  it('auto-verifies and returns AUTHENTICATED when SMTP fails during register', async () => {
+  it('auto-verifies and returns REGISTERED without issuing session when SMTP fails during register', async () => {
     const { service, prisma, sessions } = makeAuth(false);
 
-    const res = await service.register(
-      {
-        email: 'dawndawn@gmail.com',
-        password: 'Password123',
-        name: 'Hai Dang',
-      },
-      DEVICE,
-    );
+    const res = await service.register({
+      email: 'dawndawn@gmail.com',
+      password: 'Password123',
+      name: 'Hai Dang',
+    });
 
     expect(res).toMatchObject({
-      status: 'AUTHENTICATED',
-      accessToken: 'access-tok',
-      user: { email: 'dawndawn@gmail.com' },
+      status: 'REGISTERED',
+      email: 'dawndawn@gmail.com',
     });
     expect(prisma.user.update).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -160,20 +156,17 @@ describe('AuthService registration SMTP fallback', () => {
         data: { emailVerifiedAt: expect.any(Date) },
       }),
     );
-    expect(sessions.createSessionForDevice).toHaveBeenCalledTimes(1);
+    expect(sessions.createSessionForDevice).not.toHaveBeenCalled();
   });
 
   it('returns OTP_SENT when SMTP email succeeds during register', async () => {
     const { service, prisma, sessions } = makeAuth(true);
 
-    const res = await service.register(
-      {
-        email: 'dawndawn@gmail.com',
-        password: 'Password123',
-        name: 'Hai Dang',
-      },
-      DEVICE,
-    );
+    const res = await service.register({
+      email: 'dawndawn@gmail.com',
+      password: 'Password123',
+      name: 'Hai Dang',
+    });
 
     expect(res).toMatchObject({
       status: 'OTP_SENT',

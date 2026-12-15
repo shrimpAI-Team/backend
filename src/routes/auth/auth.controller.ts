@@ -100,18 +100,8 @@ export class AuthController {
   @Public()
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('register')
-  async register(
-    @Body() dto: RegisterDto,
-    @Device() device: DeviceInfo,
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ) {
-    const clientType = req.headers['x-client-type'] as string;
-    return this.respond(
-      res,
-      await this.auth.register(dto, device),
-      clientType,
-    );
+  register(@Body() dto: RegisterDto) {
+    return this.auth.register(dto);
   }
 
   @Public()

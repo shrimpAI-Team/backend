@@ -189,7 +189,7 @@ export class AuthService {
     );
   }
 
-  /** Tự xác thực email khi SMTP không gửi được và cấp phiên đăng nhập ngay */
+  /** Tự xác thực email khi SMTP không gửi được và cấp phiên đăng nhập (dùng cho luồng login) */
   private async autoVerifyAndGrantTokens(user: User, device: DeviceInfo) {
     const verified = await this.prisma.user.update({
       where: { id: user.id },
@@ -199,7 +199,7 @@ export class AuthService {
   }
 
   // ═══════════════ ĐĂNG KÝ ═══════════════
-  async register(dto: RegisterDto, device: DeviceInfo) {
+  async register(dto: RegisterDto) {
     const email = dto.email.toLowerCase().trim();
     const existing = await this.prisma.user.findUnique({ where: { email } });
 
@@ -220,7 +220,15 @@ export class AuthService {
 
     const emailSent = await this.issueOtp(user, 'REGISTER');
     if (!emailSent) {
-      return this.autoVerifyAndGrantTokens(user, device);
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: { emailVerifiedAt: new Date() },
+      });
+      return {
+        status: 'REGISTERED' as const,
+        email,
+        message: 'Đăng ký tài khoản thành công, vui lòng đăng nhập.',
+      };
     }
 
     return {
