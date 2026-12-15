@@ -8,7 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { Prisma, ShrimpPaymentMethod } from '../../generated/prisma/client';
 import { PrismaService } from '../shared/prisma/prisma.service';
 
-const ONLINE_EXPIRING_METHODS: ShrimpPaymentMethod[] = ['VNPAY', 'MOMO'];
+const ONLINE_EXPIRING_METHODS: ShrimpPaymentMethod[] = ['VNPAY'];
 const DEFAULT_EXPIRE_MINUTES = 15;
 const SWEEP_INTERVAL_MS = 60_000;
 

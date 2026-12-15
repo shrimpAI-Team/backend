@@ -82,7 +82,7 @@ describe('ShopOrderLifecycleService', () => {
     expect(tx.shrimpProduct.updateMany).not.toHaveBeenCalled();
   });
 
-  it('sweeps only stale VNPAY/MOMO unpaid orders older than 15 minutes', async () => {
+  it('sweeps only stale VNPAY unpaid orders older than 15 minutes', async () => {
     const { service, prisma, tx } = makeLifecycleService();
     const now = new Date('2026-12-14T12:00:00Z');
     prisma.shrimpOrder.findMany.mockResolvedValue([
@@ -101,7 +101,7 @@ describe('ShopOrderLifecycleService', () => {
     expect(prisma.shrimpOrder.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          paymentMethod: { in: ['VNPAY', 'MOMO'] },
+          paymentMethod: { in: ['VNPAY'] },
           paidAt: null,
           closedAt: null,
           createdAt: { lte: new Date('2026-12-14T11:45:00.000Z') },

@@ -40,8 +40,7 @@ export const ShrimpPaymentMethod = {
   COD: 'COD',
   BANK_TRANSFER: 'BANK_TRANSFER',
   ONLINE_PAYMENT: 'ONLINE_PAYMENT',
-  VNPAY: 'VNPAY',
-  MOMO: 'MOMO'
+  VNPAY: 'VNPAY'
 } as const
 
 export type ShrimpPaymentMethod = (typeof ShrimpPaymentMethod)[keyof typeof ShrimpPaymentMethod]

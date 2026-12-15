@@ -7,7 +7,6 @@ import { ShopOrderLifecycleService } from './shop-order-lifecycle.service';
 const ONLINE_GATEWAY_METHODS: ShrimpPaymentMethod[] = [
   'ONLINE_PAYMENT',
   'VNPAY',
-  'MOMO',
 ];
 
 @Roles('ADMIN')
