@@ -64,7 +64,12 @@ export interface ShrimpDetectionDto {
 export interface ShrimpGroupResultDto {
   detections: ShrimpDetectionDto[];
   unidentifiedCount: number;
+  unidentifiedBoxes?: ShrimpDetectionDto['box'][];
 }
+
+export type ShrimpAutoResultDto =
+  | { mode: 'single'; result: ShrimpResultDto }
+  | { mode: 'group'; result: ShrimpGroupResultDto };
 
 export class ShrimpResultDto {
   speciesId?: string;

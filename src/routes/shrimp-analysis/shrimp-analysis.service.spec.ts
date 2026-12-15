@@ -5,6 +5,42 @@ jest.mock('fs', () => ({ ...jest.requireActual('fs'), unlinkSync: jest.fn(), wri
 jest.mock('../shared/prisma/prisma.service', () => ({ PrismaService: class { } }));
 
 describe('Shrimp analysis failure contract', () => {
+  describe('automatic analysis', () => {
+    const file = { buffer: Buffer.from('image'), originalname: 'photo.jpg', mimetype: 'image/jpeg', size: 5 };
+    const tiger = { speciesId: 'tom_su', species: 'Tôm sú', box: [.1, .2, .4, .3] };
+    const whiteleg = { speciesId: 'the_chan_trang', species: 'Tôm thẻ chân trắng', box: [.5, .3, .9, .6] };
+
+    it.each([
+      { detections: [tiger, whiteleg], unidentifiedCount: 0 },
+      { detections: [tiger, { ...tiger, box: whiteleg.box }], unidentifiedCount: 0 },
+      { detections: [tiger], unidentifiedCount: 1 },
+      { detections: [], unidentifiedCount: 2 },
+    ])('uses the group result when multiple individuals are detected (%j)', async (group) => {
+      const service: ShrimpAnalysisService = Object.assign(Object.create(ShrimpAnalysisService.prototype), {
+        analyzeGroup: jest.fn().mockResolvedValue(group),
+        analyze: jest.fn(),
+      });
+
+      await expect(service.analyzeAuto(file, 'user-id')).resolves.toEqual({ mode: 'group', result: group });
+      expect(service.analyze).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { detections: [tiger], unidentifiedCount: 0 },
+      { detections: [], unidentifiedCount: 1 },
+      { detections: [], unidentifiedCount: 0 },
+    ])('uses the existing analysis and history path for at most one individual (%j)', async (group) => {
+      const result = { success: true };
+      const service: ShrimpAnalysisService = Object.assign(Object.create(ShrimpAnalysisService.prototype), {
+        analyzeGroup: jest.fn().mockResolvedValue(group),
+        analyze: jest.fn().mockResolvedValue(result),
+      });
+
+      await expect(service.analyzeAuto(file, 'user-id')).resolves.toEqual({ mode: 'single', result });
+      expect(service.analyze).toHaveBeenCalledWith(file, 'user-id');
+    });
+  });
+
   it('returns all identified individuals and their boxes in a single group analysis', async () => {
     const service: ShrimpAnalysisService = Object.assign(Object.create(ShrimpAnalysisService.prototype), {
       pythonApiUrl: 'http://localhost:8000',
@@ -16,6 +52,7 @@ describe('Shrimp analysis failure contract', () => {
         { species_id: 'the_chan_trang', species: 'Tôm thẻ chân trắng', box: [.5, .3, .9, .6] },
       ],
       unidentified_count: 1,
+      unidentified_boxes: [[.1, .5, .2, .8]],
     })));
     try {
       await expect(service.analyzeGroup({
@@ -26,6 +63,7 @@ describe('Shrimp analysis failure contract', () => {
           { speciesId: 'the_chan_trang', species: 'Tôm thẻ chân trắng', box: [.5, .3, .9, .6] },
         ],
         unidentifiedCount: 1,
+        unidentifiedBoxes: [[.1, .5, .2, .8]],
       });
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(fetchMock.mock.calls[0][0]).toEqual(expect.stringContaining('/predict-group'));

@@ -8,29 +8,44 @@ import numpy as np
 import torch
 from PIL import Image
 
-from group_species_verifier import LABELS, exclude_conflicting_group_labels, verifier_label
+from group_species_verifier import LABELS, classify_dense_evidence, exclude_conflicting_group_labels, verifier_label
 from predict import (GroupCandidate, check_group_body, confirm_group_tiles, group_box_on_image,
                      group_boxes_overlap, group_candidate, group_has_spanning_strips,
                      group_needs_tiles, group_scan_windows, locate_group_candidates,
                      merge_group_views, predict_group, recover_isolated_group_labels, refine_group_boxes, same_group_individual,
-                     scan_crowded_group_center)
+                     recover_unidentified_group_boxes, scan_crowded_group_center)
 
 
 class GroupScanTest(unittest.TestCase):
+    def test_dense_evidence_keeps_uncertain_species_unlabeled(self):
+        neutral = dict.fromkeys(LABELS, 0.0)
+        context = {**neutral, 'tom_su': .92}
+        body = {**neutral, 'tom_tit': .41}
+        self.assertIsNone(classify_dense_evidence(context, body, neutral, neutral, (.58, .55), .01, 80))
+        self.assertEqual(classify_dense_evidence(context, body, neutral, neutral, (.58, .45), .01, 80), 'tom_tit')
+
+    def test_dense_evidence_requires_support_before_using_whiteleg_head(self):
+        neutral = dict.fromkeys(LABELS, 0.0)
+        head = {**neutral, 'the_chan_trang': .78}
+        self.assertIsNone(classify_dense_evidence(neutral, neutral, neutral, head, (.50, .51), .0, 80))
+        self.assertEqual(classify_dense_evidence(neutral, neutral, head, head, (.50, .55), .0, 80), 'the_chan_trang')
+
     def test_empty_group_scan_retries_once_with_normalized_boxes(self):
         detection = {'species_id': 'the_chan_trang', 'species': 'Tôm thẻ chân trắng', 'box': [.1, .2, .4, .5]}
-        retry = ([detection], 1, False)
+        unidentified = [[.5, .2, .7, .4], [.2, .5, .4, .6], [.3, .7, .5, .9], [.6, .5, .7, .8]]
+        retry = ([detection], unidentified[:1], False, False)
         cases = [
-            ((897, 672), ([], 4, False), retry, [(897, 672), (1600, 1199)], [detection], 1),
-            ((897, 672), ([], 4, False), ([], 0, False), [(897, 672), (1600, 1199)], [], 4),
-            ((897, 672), ([], 4, False), RuntimeError('retry failed'), [(897, 672), (1600, 1199)], [], 4),
-            ((897, 672), ([], 0, True), retry, [(897, 672)], [], 0),
-            ((897, 672), retry, None, [(897, 672)], [detection], 1),
-            ((1600, 1200), ([], 4, False), retry, [(1600, 1200)], [], 4),
+            ((897, 672), ([], unidentified, False, False), retry, [(897, 672), (1600, 1199)], [detection], unidentified[:1]),
+            ((897, 672), ([], unidentified, False, False), ([], [], False, False), [(897, 672), (1600, 1199)], [], unidentified),
+            ((897, 672), ([], unidentified, False, False), RuntimeError('retry failed'), [(897, 672), (1600, 1199)], [], unidentified),
+            ((897, 672), ([], [], False, False), ([], unidentified, False, False), [(897, 672), (1600, 1199)], [], unidentified),
+            ((897, 672), ([], [], True, False), retry, [(897, 672)], [], []),
+            ((897, 672), retry, None, [(897, 672)], [detection], unidentified[:1]),
+            ((1600, 1200), ([], unidentified, False, False), retry, [(1600, 1200)], [], unidentified),
         ]
         with TemporaryDirectory() as directory:
             path = Path(directory) / 'photo.png'
-            for size, first, second, calls, detections, unidentified in cases:
+            for size, first, second, calls, detections, unidentified_boxes in cases:
                 with self.subTest(size=size, first=first, second=second):
                     Image.new('RGB', size).save(path)
                     with patch.dict('predict.os.environ', {'SHRIMP_GROUP_MODEL_PATH': str(path)}), \
@@ -40,8 +55,29 @@ class GroupScanTest(unittest.TestCase):
                         result = predict_group(path)
                     self.assertEqual([call.args[4].size for call in scan.call_args_list], calls)
                     self.assertEqual(result, {
-                        'success': True, 'detections': detections, 'unidentified_count': unidentified,
+                        'success': True, 'detections': detections,
+                        'unidentified_count': len(unidentified_boxes), 'unidentified_boxes': unidentified_boxes,
                     })
+
+    def test_crowded_scan_keeps_labels_and_adds_corroborated_unidentified_locations(self):
+        detections = [
+            {'species_id': 'tom_su', 'species': 'Tôm sú', 'box': box}
+            for box in ([.4, .1, .65, .4], [.52, .41, .67, .68], [.88, .12, .97, .61])
+        ]
+        additional_box = [.11, .16, .34, .69]
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'group.png'
+            Image.new('RGB', (950, 534)).save(path)
+            with patch.dict('predict.os.environ', {'SHRIMP_GROUP_MODEL_PATH': str(path), 'SHRIMP_GROUP_LOCALIZER': '1'}), \
+                    patch('predict.load_group_segmenter'), \
+                    patch('predict.load_model', return_value=(Mock(), 'test-model')), \
+                    patch('predict.scan_group_image', return_value=(detections, [], False, True)), \
+                    patch('predict.recover_unidentified_group_boxes', return_value=[additional_box]) as recover:
+                result = predict_group(path)
+        self.assertEqual(result['detections'], detections)
+        self.assertEqual(result['unidentified_count'], 1)
+        self.assertEqual(result['unidentified_boxes'], [additional_box])
+        self.assertEqual(recover.call_args.args[3], [detection['box'] for detection in detections])
 
     def test_large_portrait_scans_overlapping_regions(self):
         windows = list(group_scan_windows(1080, 1400))
@@ -77,7 +113,7 @@ class GroupScanTest(unittest.TestCase):
         full = [(0.8, GroupCandidate(box, None, 0)) for box in boxes]
         with patch('predict.scan_group_view', return_value=full) as scan, \
                 patch('predict.confirm_group_tiles', return_value=[]) as rescan:
-            self.assertEqual(locate_group_candidates(segmenter, image), ([], True))
+            self.assertEqual(locate_group_candidates(segmenter, image), ([], True, True))
         scan.assert_called_once_with(segmenter, image, (0, 0, 778, 438), image.size)
         self.assertEqual(len(rescan.call_args.args[2]), 8)
 
@@ -158,7 +194,7 @@ class GroupScanTest(unittest.TestCase):
         self.assertEqual(len(detections), 1)
         self.assertEqual(detections[0]['box'], box)
         self.assertEqual(detections[0]['species_id'], 'tom_su')
-        self.assertEqual(remaining, 0)
+        self.assertEqual(remaining, [])
 
     def test_crossing_bodies_with_same_box_remain_separate(self):
         window = (0, 0, 640, 640)
@@ -223,6 +259,24 @@ class GroupScanTest(unittest.TestCase):
         self.assertEqual(len(proposals), 1)
         np.testing.assert_allclose(proposals[0], [.56, .445, .68, .705])
         self.assertTrue(recover.call_args.kwargs['align_body'])
+
+    def test_crowded_recovery_requires_a_mask_and_shrimp_presence_without_duplicating_boxes(self):
+        image = Image.new('RGB', (640, 480))
+        existing = [.65, .1, .9, .45]
+        shrimp = [.1, .15, .35, .45]
+        other = [.5, .55, .8, .9]
+        masks = [
+            (existing, [(0.66, 0.12), (0.88, 0.12), (0.88, 0.4)]),
+            (shrimp, [(0.11, 0.16), (0.33, 0.16), (0.33, 0.44)]),
+            (other, [(0.51, 0.56), (0.79, 0.56), (0.79, 0.88)]),
+        ]
+        with patch('predict.locate_corroborated_group_region', return_value=[shrimp, other]) as locate, \
+                patch('predict.isolate_group_bodies', return_value=masks), \
+                patch('predict.assess_presence', side_effect=[{'status': 'shrimp'}, {'status': 'no_shrimp'}]) as presence:
+            self.assertEqual(recover_unidentified_group_boxes(Mock(), 'model', image, [existing]), [shrimp])
+        self.assertEqual(locate.call_count, 1)
+        self.assertLess(locate.call_args.args[1][0], .5)
+        self.assertEqual(presence.call_count, 2)
 
 
 if __name__ == '__main__':

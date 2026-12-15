@@ -18,6 +18,7 @@ try:
     from .group_localizer import isolate_group_bodies, locate_group_bodies
     from .presence_gate import assess_presence
     from .group_species_verifier import (confirm_isolated_body, exclude_conflicting_group_labels,
+                                         classify_dense_group_bodies, dense_species_models_available,
                                          get_verifier, verify_group_predictions)
     from .species_adaptation import apply_adapter
     from .tiger_signs_v5 import MODEL_VERSION as TIGER_SIGNS_VERSION, classify_images
@@ -25,6 +26,7 @@ except ImportError:
     from group_localizer import isolate_group_bodies, locate_group_bodies
     from presence_gate import assess_presence
     from group_species_verifier import (confirm_isolated_body, exclude_conflicting_group_labels,
+                                        classify_dense_group_bodies, dense_species_models_available,
                                         get_verifier, verify_group_predictions)
     from species_adaptation import apply_adapter
     from tiger_signs_v5 import MODEL_VERSION as TIGER_SIGNS_VERSION, classify_images
@@ -262,10 +264,14 @@ def group_needs_tiles(boxes):
     return large < 3 or 2 * large < len(boxes)
 
 
+def group_spans_image(box):
+    left, top, right, bottom = box
+    return (left <= .04 and right >= .96) or (top <= .04 and bottom >= .96)
+
+
 def group_has_spanning_strips(boxes):
     # Several opposing-edge boxes can be strips of a crowded scene, rather than whole bodies.
-    spanning = sum((left <= .04 and right >= .96) or (top <= .04 and bottom >= .96)
-                   for left, top, right, bottom in boxes)
+    spanning = sum(map(group_spans_image, boxes))
     return spanning >= 3 and 2 * spanning >= len(boxes)
 
 
@@ -367,11 +373,11 @@ def locate_group_candidates(segmenter, image):
     if group_has_spanning_strips(full_boxes):
         recovery_windows = iter(group_scan_windows(*image.size, force_tiles=True))
         next(recovery_windows)
-        return confirm_group_tiles(segmenter, image, list(recovery_windows)), True
+        return confirm_group_tiles(segmenter, image, list(recovery_windows)), True, True
     if group_needs_tiles(full_boxes):
         tiles = scan_group_tiles(segmenter, image, windows)
         tiles.sort(key=lambda proposal: proposal[0], reverse=True)
-        return [[candidate] for _, candidate in (full + tiles)[:100]], False
+        return [[candidate] for _, candidate in (full + tiles)[:100]], False, len(full) >= 4
 
     # Wider views preserve the bodies of nearby animals when a tile would cut them in half.
     mirror = ImageOps.mirror(image)
@@ -389,7 +395,7 @@ def locate_group_candidates(segmenter, image):
         views.append(scan_group_view(second_model, mirror, full_window, image.size, flipped=True))
     except (OSError, ValueError, RuntimeError) as exc:
         print(f'Additional body model unavailable: {exc}', file=sys.stderr)
-    return merge_group_views(views, discard_isolated_fragments=True), True
+    return merge_group_views(views, discard_isolated_fragments=True), True, True
 
 
 def check_group_body(classifier, image, candidate, label, threshold, *, small_body=False):
@@ -522,14 +528,10 @@ def recover_isolated_group_labels(classifier, image, boxes, threshold, *, align_
     return predictions
 
 
-def scan_crowded_group_center(classifier, image, predictions, threshold):
+def locate_corroborated_group_region(image, bounds, existing_boxes):
     from PIL import ImageOps
 
-    # A closer view of the crowded interior can reveal bodies omitted by the
-    # whole-frame detector. Check the mapped region in both orientations.
-    window = tuple(round(value * side) for value, side in zip(
-        (.20, .25, .80, .90), image.size * 2, strict=True
-    ))
+    window = tuple(round(value * side) for value, side in zip(bounds, image.size * 2, strict=True))
     region = image.crop(window)
     original = locate_group_bodies(region)
     reflected = [[1 - right, top, 1 - left, bottom]
@@ -539,11 +541,46 @@ def scan_crowded_group_center(classifier, image, predictions, threshold):
         mapped = group_box_on_image(box, window, image.size)
         if mapped is None or not any(group_boxes_overlap(box, other) for other in reflected):
             continue
-        if (any(group_boxes_overlap(mapped, previous.box) for previous, _, _ in predictions) or
+        if (any(group_boxes_overlap(mapped, previous) for previous in existing_boxes) or
                 any(group_boxes_overlap(mapped, other) for other in proposals)):
             continue
         proposals.append(mapped)
+    return proposals
+
+
+def scan_crowded_group_center(classifier, image, predictions, threshold):
+    existing_boxes = [candidate.box for candidate, _, _ in predictions]
+    proposals = locate_corroborated_group_region(image, (.20, .25, .80, .90), existing_boxes)
     return recover_isolated_group_labels(classifier, image, proposals, threshold, align_body=True)
+
+
+def recover_unidentified_group_boxes(classifier, version, image, existing_boxes, *, deadline=None):
+    # Start with the half least covered by existing results. A new location needs
+    # agreement across both views, an isolated body mask and shrimp presence in its crop.
+    left = (.08, .08, .55, .90)
+    right = (.45, .08, .92, .90)
+    left_count = sum(x0 + x1 <= 1 for x0, _, x1, _ in existing_boxes)
+    regions = (left, right) if 2 * left_count <= len(existing_boxes) else (right, left)
+    occupied = list(existing_boxes)
+    recovered = []
+    for bounds in regions:
+        if deadline is not None and time.monotonic() >= deadline:
+            break
+        proposals = locate_corroborated_group_region(image, bounds, occupied)[:8]
+        if not proposals:
+            continue
+        for box, outline in isolate_group_bodies(image, proposals):
+            candidate = group_candidate(box, outline, (0, 0, *image.size), image.size)
+            if (candidate.silhouette_area < 8 or
+                    not any(group_boxes_overlap(box, proposal) for proposal in proposals) or
+                    any(group_boxes_overlap(box, other) for other in occupied)):
+                continue
+            if assess_presence(classifier, group_crop(image, box), version)['status'] == 'shrimp':
+                recovered.append(box)
+                occupied.append(box)
+        if recovered and existing_boxes:
+            break
+    return recovered
 
 
 def refine_group_boxes(segmenter, classifier, image, threshold, *, require_body_mask):
@@ -551,7 +588,7 @@ def refine_group_boxes(segmenter, classifier, image, threshold, *, require_body_
 
     original = locate_group_bodies(image, detailed=require_body_mask)
     if not original:
-        return [], 0
+        return [], []
     mirror = ImageOps.mirror(image)
     reflected = [[1 - right, top, 1 - left, bottom]
                  for _, (left, top, right, bottom) in locate_group_bodies(mirror, detailed=require_body_mask)]
@@ -563,7 +600,7 @@ def refine_group_boxes(segmenter, classifier, image, threshold, *, require_body_
         if len(boxes) == 16:
             break
     if not boxes:
-        return [], 0
+        return [], []
 
     if require_body_mask:
         # When the initial scan found no reliable label, corroborate the new location
@@ -577,7 +614,7 @@ def refine_group_boxes(segmenter, classifier, image, threshold, *, require_body_
             group_boxes_overlap(box, mask, min_iou=.32, min_coverage=None) for mask in masks
         )]
     if not boxes:
-        return [], 0
+        return [], []
 
     views = []
     for left, top, right, bottom in boxes:
@@ -610,8 +647,7 @@ def refine_group_boxes(segmenter, classifier, image, threshold, *, require_body_
             predictions.extend(recover_isolated_group_labels(classifier, image, unresolved, threshold))
         except (OSError, ValueError, RuntimeError) as exc:
             print(f'Additional body isolation unavailable: {exc}', file=sys.stderr)
-        remaining = len(boxes) - len(predictions)
-        if 0 < len(predictions) < 3 and remaining > 0:
+        if 0 < len(predictions) < 3 and len(predictions) < len(boxes):
             try:
                 extra = scan_crowded_group_center(classifier, image, predictions, threshold)
                 predictions.extend(prediction for prediction in extra if not any(
@@ -619,19 +655,73 @@ def refine_group_boxes(segmenter, classifier, image, threshold, *, require_body_
                 ))
             except (OSError, ValueError, RuntimeError) as exc:
                 print(f'Crowded center scan unavailable: {exc}', file=sys.stderr)
-    else:
-        remaining = len(boxes) - len(predictions)
+    remaining = [box for box in boxes if not any(
+        group_boxes_overlap(box, candidate.box) for candidate, _, _ in predictions
+    )]
     detections = [dict(species_id=label, species=classify_result(label, confidence, threshold)['species'],
                        box=candidate.box)
                   for candidate, label, confidence in predictions]
     return detections, remaining
 
 
+def scan_dense_group(image, threshold):
+    if not dense_species_models_available():
+        return None
+    proposals = []
+    for score, box in locate_group_bodies(image, detailed=True):
+        if score < .27 or group_spans_image(box):
+            continue
+        if not any(group_boxes_overlap(box, previous, min_coverage=.88) for previous in proposals):
+            proposals.append(box)
+        if len(proposals) == 32:
+            break
+
+    if len(proposals) < 10:
+        return None
+    masks = isolate_group_bodies(image, proposals)
+    if 3 * len(masks) < 2 * len(proposals):
+        return None
+
+    # Keep one crop per proposal. Strongly overlapping masks in the same box
+    # can otherwise count one individual more than once.
+    bodies = []
+    for box, outline in masks:
+        matching = [proposal for proposal in proposals if group_boxes_overlap(
+            box, proposal, min_iou=.34, min_coverage=.88
+        )]
+        if not matching or any(group_boxes_overlap(box, previous) for _, previous, _ in bodies):
+            continue
+        prompt = min(matching, key=lambda candidate: sum(abs(a - b) for a, b in zip(box, candidate, strict=True)))
+        bodies.append((prompt, box, outline))
+
+    predictions = classify_dense_group_bodies(image, bodies, threshold)
+    if predictions is None:
+        return None
+    detections = []
+    unidentified = []
+    for (_, box, _), prediction in zip(bodies, predictions, strict=True):
+        if prediction is None:
+            unidentified.append(box)
+        else:
+            detections.append(dict(species_id=prediction, species=SPECIES_METADATA[prediction]['name'], box=box))
+
+    if len(detections) < 6:
+        return None
+    return detections, unidentified
+
+
 def scan_group_image(segmenter, classifier, version, threshold, image, *, retry_eligible=False):
     detections = []
     identified = []
     unidentified = []
-    candidates, closeup = locate_group_candidates(segmenter, image)
+    candidates, closeup, crowded = locate_group_candidates(segmenter, image)
+    if crowded and len(candidates) >= 12 and os.environ.get('SHRIMP_GROUP_LOCALIZER', '1') != '0':
+        try:
+            dense = scan_dense_group(image, threshold)
+            if dense is not None:
+                return *dense, False, crowded
+        except (ImportError, OSError, KeyError, RuntimeError, ValueError) as exc:
+            print(f'Dense group analysis unavailable: {exc}', file=sys.stderr)
     predictions = classify_group_candidates(classifier, image, candidates, closeup, threshold)
     if closeup:
         predictions = list(predictions)
@@ -660,7 +750,7 @@ def scan_group_image(segmenter, classifier, version, threshold, image, *, retry_
 
     # Low-confidence proposals alone are weak evidence on non-shrimp photos.
     no_shrimp = False
-    if not detections and (unidentified or retry_eligible):
+    if not detections and (unidentified or retry_eligible or crowded):
         try:
             no_shrimp = assess_presence(classifier, image, version)['status'] == 'no_shrimp'
             if no_shrimp:
@@ -678,19 +768,23 @@ def scan_group_image(segmenter, classifier, version, threshold, image, *, retry_
             print(f'Independent group localizer unavailable: {exc}', file=sys.stderr)
         else:
             if refined:
-                return refined, remaining, no_shrimp
+                return refined, remaining, no_shrimp, crowded
 
-    unidentified_count = 0
+    unidentified_boxes = []
     for candidate in unidentified:
-        if not any(same_group_individual(candidate, previous) for previous in identified):
-            identified.append(candidate)
-            unidentified_count += 1
-    return detections, unidentified_count, no_shrimp
+        if (group_spans_image(candidate.box) or
+                any(same_group_individual(candidate, previous) for previous in identified) or
+                any(group_boxes_overlap(candidate.box, previous) for previous in unidentified_boxes)):
+            continue
+        unidentified_boxes.append(candidate.box)
+    return detections, unidentified_boxes, no_shrimp, crowded
 
 
 def predict_group(image_path: str):
     from PIL import Image, ImageOps
 
+    # Leave time for the extra detector passes within the backend's 120-second timeout.
+    recovery_deadline = time.monotonic() + 75
     try:
         root = Path(__file__).resolve().parent.parent
         checkpoint = root / os.environ.get('SHRIMP_GROUP_MODEL_PATH',
@@ -707,7 +801,7 @@ def predict_group(image_path: str):
         longest_side = max(image.size)
         retry_eligible = longest_side < retry_size
         with INFERENCE_LOCK:
-            detections, unidentified_count, no_shrimp = scan_group_image(
+            detections, unidentified_boxes, no_shrimp, crowded = scan_group_image(
                 segmenter, classifier, version, threshold, image, retry_eligible=retry_eligible
             )
             if retry_eligible and not detections and not no_shrimp:
@@ -715,12 +809,27 @@ def predict_group(image_path: str):
                 scaled_size = tuple(max(1, round(side * retry_size / longest_side)) for side in image.size)
                 try:
                     enlarged = image.resize(scaled_size, Image.Resampling.LANCZOS)
-                    retried, retry_unidentified, _ = scan_group_image(segmenter, classifier, version, threshold, enlarged)
+                    retried, retry_unidentified, _, retry_crowded = scan_group_image(
+                        segmenter, classifier, version, threshold, enlarged
+                    )
+                    crowded = crowded or retry_crowded
                     if retried:
-                        detections, unidentified_count = retried, retry_unidentified
+                        detections, unidentified_boxes = retried, retry_unidentified
+                    elif not unidentified_boxes:
+                        # The larger view can locate distinct bodies even when their species remains unclear.
+                        unidentified_boxes = retry_unidentified
                 except (OSError, ValueError, RuntimeError) as exc:
                     print(f'Resized group scan unavailable: {exc}', file=sys.stderr)
-        return {'success': True, 'detections': detections, 'unidentified_count': unidentified_count}
+            if crowded and not no_shrimp and len(detections) <= 3 and os.environ.get('SHRIMP_GROUP_LOCALIZER', '1') != '0':
+                occupied = [detection['box'] for detection in detections] + unidentified_boxes
+                try:
+                    unidentified_boxes.extend(recover_unidentified_group_boxes(
+                        classifier, version, image, occupied, deadline=recovery_deadline
+                    ))
+                except (ImportError, OSError, KeyError, ValueError, RuntimeError) as exc:
+                    print(f'Additional crowded group localization unavailable: {exc}', file=sys.stderr)
+        return {'success': True, 'detections': detections, 'unidentified_count': len(unidentified_boxes),
+                'unidentified_boxes': unidentified_boxes}
     except Exception as exc:
         print(f'Group inference failed: {exc}', file=sys.stderr)
         return {'success': False, 'error': 'Không thể nhận diện nhiều giống tôm lúc này.'}

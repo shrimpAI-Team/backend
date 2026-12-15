@@ -8,6 +8,7 @@ import { PrismaService } from '../shared/prisma/prisma.service';
 import {
   ShrimpResultDto,
   ShrimpDetectionDto,
+  ShrimpAutoResultDto,
   ShrimpGroupResultDto,
   ShrimpHistoryFilterDto,
   ShrimpHistoryResponseDto,
@@ -193,6 +194,15 @@ export class ShrimpAnalysisService {
     });
   }
 
+  async analyzeAuto(file: UploadedFileParam, userId?: string): Promise<ShrimpAutoResultDto> {
+    const group = await this.analyzeGroup(file);
+    if (group.detections.length + group.unidentifiedCount > 1) {
+      return { mode: 'group', result: group };
+    }
+
+    return { mode: 'single', result: await this.analyze(file, userId) };
+  }
+
   async analyzeGroup(file: UploadedFileParam): Promise<ShrimpGroupResultDto> {
     try {
       const response = await this.requestPython(file, 'predict-group', GROUP_SCAN_TIMEOUT_MS);
@@ -233,14 +243,26 @@ export class ShrimpAnalysisService {
     const detections = data.detections.map((detection: any): ShrimpDetectionDto => {
       const { species_id: speciesId, species, box } = detection ?? {};
       if (typeof speciesId !== 'string' || !speciesId.trim() || typeof species !== 'string' || !species.trim() ||
-          !Array.isArray(box) || box.length !== 4 ||
-          !box.every((value) => Number.isFinite(value) && value >= 0 && value <= 1) ||
-          box[0] >= box[2] || box[1] >= box[3]) {
+          !this.isGroupBox(box)) {
         throw new Error('Vị trí hoặc giống tôm trả về không hợp lệ.');
       }
-      return { speciesId, species, box: [box[0], box[1], box[2], box[3]] };
+      return { speciesId, species, box };
     });
-    return { detections, unidentifiedCount: data.unidentified_count };
+    const result: ShrimpGroupResultDto = { detections, unidentifiedCount: data.unidentified_count };
+    if (data.unidentified_boxes !== undefined) {
+      if (!Array.isArray(data.unidentified_boxes) || data.unidentified_boxes.length > result.unidentifiedCount ||
+          !data.unidentified_boxes.every((box: unknown) => this.isGroupBox(box))) {
+        throw new Error('Vị trí tôm chưa xác định giống không hợp lệ.');
+      }
+      result.unidentifiedBoxes = data.unidentified_boxes;
+    }
+    return result;
+  }
+
+  private isGroupBox(box: unknown): box is ShrimpDetectionDto['box'] {
+    return Array.isArray(box) && box.length === 4 &&
+      box.every((value) => Number.isFinite(value) && value >= 0 && value <= 1) &&
+      box[0] < box[2] && box[1] < box[3];
   }
 
   /**

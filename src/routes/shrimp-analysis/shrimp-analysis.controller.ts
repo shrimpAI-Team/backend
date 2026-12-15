@@ -86,6 +86,7 @@ export class ShrimpAnalysisController {
       throw new BadRequestException('Vui lòng chọn hoặc tải lên hình ảnh tôm cần phân tích.');
     }
 
+    if (mode === 'auto') return this.service.analyzeAuto(file, req.user?.id);
     if (mode === 'group') return this.service.analyzeGroup(file);
     return this.service.analyze(file, req.user?.id);
   }
