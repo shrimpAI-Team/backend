@@ -3,6 +3,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -74,6 +75,8 @@ function buildSortedQueryString(params: Record<string, string>): string {
 
 @Injectable()
 export class ShopPaymentService {
+  private readonly logger = new Logger(ShopPaymentService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
@@ -466,7 +469,10 @@ export class ShopPaymentService {
     try {
       response = await fetch(cfg.endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
         body: JSON.stringify({
           partnerCode: cfg.partnerCode,
           partnerName: 'ShrimpAI',
@@ -484,7 +490,10 @@ export class ShopPaymentService {
           signature,
         }),
       });
-    } catch {
+    } catch (err) {
+      this.logger.warn(
+        `MoMo create fetch error (${cfg.endpoint}): ${err instanceof Error ? err.message : String(err)}`,
+      );
       throw new BadRequestException(
         'Không thể kết nối tới cổng thanh toán MoMo.',
       );
@@ -498,8 +507,12 @@ export class ShopPaymentService {
     } | null;
 
     if (!response.ok || !payload || payload.resultCode !== 0 || !payload.payUrl) {
+      this.logger.warn(
+        `MoMo create rejected (${cfg.endpoint}) status=${response.status} resultCode=${payload?.resultCode ?? 'none'} message=${payload?.message ?? 'non-json'}`,
+      );
       throw new BadRequestException(
-        payload?.message || 'Cổng MoMo từ chối tạo giao dịch thanh toán.',
+        payload?.message ||
+          `Cổng MoMo từ chối tạo giao dịch thanh toán (HTTP ${response.status}).`,
       );
     }
 
