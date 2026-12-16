@@ -16,12 +16,22 @@ describe('Shrimp analysis failure contract', () => {
       { detections: [tiger], unidentifiedCount: 1 },
       { detections: [], unidentifiedCount: 2 },
     ])('uses the group result when multiple individuals are detected (%j)', async (group) => {
+      const create = jest.fn().mockResolvedValue({});
       const service: ShrimpAnalysisService = Object.assign(Object.create(ShrimpAnalysisService.prototype), {
         analyzeGroup: jest.fn().mockResolvedValue(group),
         analyze: jest.fn(),
+        prisma: { shrimpAnalysis: { create } },
       });
 
-      await expect(service.analyzeAuto(file, 'user-id')).resolves.toEqual({ mode: 'group', result: group });
+      await expect(service.analyzeAuto(file, 'user-id')).resolves.toEqual({
+        mode: 'group', result: { ...group, id: expect.any(String) },
+      });
+      expect(create).toHaveBeenCalledTimes(1);
+      expect(create).toHaveBeenCalledWith({ data: expect.objectContaining({
+        userId: 'user-id',
+        groupResult: group,
+        groupImage: { create: { mimeType: 'image/jpeg', data: new Uint8Array(file.buffer) } },
+      }) });
       expect(service.analyze).not.toHaveBeenCalled();
     });
 

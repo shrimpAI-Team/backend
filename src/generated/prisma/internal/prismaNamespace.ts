@@ -409,6 +409,7 @@ export const ModelName = {
   ChatSession: 'ChatSession',
   ChatMessage: 'ChatMessage',
   ShrimpAnalysis: 'ShrimpAnalysis',
+  ShrimpGroupImage: 'ShrimpGroupImage',
   Pond: 'Pond',
   CultureCycle: 'CultureCycle',
   PondJournal: 'PondJournal'
@@ -427,7 +428,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "shrimpProduct" | "shrimpProductImage" | "shrimpCartItem" | "shopDeliverySettings" | "shrimpOrder" | "oAuthAccount" | "otpToken" | "session" | "chatSession" | "chatMessage" | "shrimpAnalysis" | "pond" | "cultureCycle" | "pondJournal"
+    modelProps: "user" | "shrimpProduct" | "shrimpProductImage" | "shrimpCartItem" | "shopDeliverySettings" | "shrimpOrder" | "oAuthAccount" | "otpToken" | "session" | "chatSession" | "chatMessage" | "shrimpAnalysis" | "shrimpGroupImage" | "pond" | "cultureCycle" | "pondJournal"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1319,6 +1320,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    ShrimpGroupImage: {
+      payload: Prisma.$ShrimpGroupImagePayload<ExtArgs>
+      fields: Prisma.ShrimpGroupImageFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ShrimpGroupImageFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShrimpGroupImagePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ShrimpGroupImageFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShrimpGroupImagePayload>
+        }
+        findFirst: {
+          args: Prisma.ShrimpGroupImageFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShrimpGroupImagePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ShrimpGroupImageFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShrimpGroupImagePayload>
+        }
+        findMany: {
+          args: Prisma.ShrimpGroupImageFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShrimpGroupImagePayload>[]
+        }
+        create: {
+          args: Prisma.ShrimpGroupImageCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShrimpGroupImagePayload>
+        }
+        createMany: {
+          args: Prisma.ShrimpGroupImageCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ShrimpGroupImageCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShrimpGroupImagePayload>[]
+        }
+        delete: {
+          args: Prisma.ShrimpGroupImageDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShrimpGroupImagePayload>
+        }
+        update: {
+          args: Prisma.ShrimpGroupImageUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShrimpGroupImagePayload>
+        }
+        deleteMany: {
+          args: Prisma.ShrimpGroupImageDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ShrimpGroupImageUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ShrimpGroupImageUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShrimpGroupImagePayload>[]
+        }
+        upsert: {
+          args: Prisma.ShrimpGroupImageUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ShrimpGroupImagePayload>
+        }
+        aggregate: {
+          args: Prisma.ShrimpGroupImageAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateShrimpGroupImage>
+        }
+        groupBy: {
+          args: Prisma.ShrimpGroupImageGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ShrimpGroupImageGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ShrimpGroupImageCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ShrimpGroupImageCountAggregateOutputType> | number
+        }
+      }
+    }
     Pond: {
       payload: Prisma.$PondPayload<ExtArgs>
       fields: Prisma.PondFieldRefs
@@ -1770,11 +1845,21 @@ export const ShrimpAnalysisScalarFieldEnum = {
   colorAnalysis: 'colorAnalysis',
   uniformity: 'uniformity',
   abnormalities: 'abnormalities',
+  groupResult: 'groupResult',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type ShrimpAnalysisScalarFieldEnum = (typeof ShrimpAnalysisScalarFieldEnum)[keyof typeof ShrimpAnalysisScalarFieldEnum]
+
+
+export const ShrimpGroupImageScalarFieldEnum = {
+  analysisId: 'analysisId',
+  mimeType: 'mimeType',
+  data: 'data'
+} as const
+
+export type ShrimpGroupImageScalarFieldEnum = (typeof ShrimpGroupImageScalarFieldEnum)[keyof typeof ShrimpGroupImageScalarFieldEnum]
 
 
 export const PondScalarFieldEnum = {
@@ -2208,6 +2293,7 @@ export type GlobalOmitConfig = {
   chatSession?: Prisma.ChatSessionOmit
   chatMessage?: Prisma.ChatMessageOmit
   shrimpAnalysis?: Prisma.ShrimpAnalysisOmit
+  shrimpGroupImage?: Prisma.ShrimpGroupImageOmit
   pond?: Prisma.PondOmit
   cultureCycle?: Prisma.CultureCycleOmit
   pondJournal?: Prisma.PondJournalOmit

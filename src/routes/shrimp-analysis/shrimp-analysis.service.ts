@@ -15,6 +15,7 @@ import {
 } from './dto/shrimp-result.dto';
 
 const GROUP_SCAN_TIMEOUT_MS = 120_000;
+const GROUP_HISTORY_LABEL = 'Ảnh nhóm';
 
 const GROUP_SPECIES_LABELS = new Map<string, string>([
   ['the_chan_trang', 'Tôm thẻ chân trắng'],
@@ -217,10 +218,58 @@ export class ShrimpAnalysisService {
     }
 
     if (group && group.detections.length + group.unidentifiedCount > 1) {
-      return { mode: 'group', result: group };
+      return { mode: 'group', result: userId ? await this.saveGroupAnalysis(file, group, userId) : group };
     }
 
     return { mode: 'single', result: await this.analyze(file, userId) };
+  }
+
+  async analyzeGroupAndSave(file: UploadedFileParam, userId?: string) {
+    const group = await this.analyzeGroup(file);
+    return userId && group.detections.length + group.unidentifiedCount > 0
+      ? this.saveGroupAnalysis(file, group, userId)
+      : group;
+  }
+
+  private async saveGroupAnalysis(file: UploadedFileParam, group: ShrimpGroupResultDto, userId: string) {
+    const id = randomUUID();
+    const mimeType = this.detectImageMime(file);
+    const extension = mimeType === 'image/jpeg' ? 'jpg' : mimeType.split('/')[1];
+    const species = [...new Set(group.detections.map((entry) => entry.species))];
+    if (group.unidentifiedCount > 0) species.push('Chưa xác định');
+    try {
+      await this.prisma.shrimpAnalysis.create({
+        data: {
+          id,
+          userId,
+          imageUrl: `/shrimp-analysis/group-image/${id}.${extension}`,
+          originalName: file.originalname,
+          species: GROUP_HISTORY_LABEL,
+          scientificName: '',
+          confidence: 0,
+          healthStatus: 'Chưa đánh giá',
+          alerts: [],
+          description: species.join(', '),
+          groupResult: {
+            detections: group.detections.map(({ speciesId, species, box }) => ({ speciesId, species, box })),
+            unidentifiedCount: group.unidentifiedCount,
+            ...(group.unidentifiedBoxes && { unidentifiedBoxes: group.unidentifiedBoxes }),
+          },
+          groupImage: { create: { mimeType, data: new Uint8Array(file.buffer) } },
+        },
+      });
+      return { ...group, id };
+    } catch (error) {
+      this.logger.error('Không thể lưu kết quả phân tích nhóm vào lịch sử.', error);
+      return group;
+    }
+  }
+
+  getGroupImage(analysisId: string) {
+    return this.prisma.shrimpGroupImage.findUnique({
+      where: { analysisId },
+      select: { mimeType: true, data: true },
+    });
   }
 
   async analyzeGroup(file: UploadedFileParam): Promise<ShrimpGroupResultDto> {
@@ -303,7 +352,10 @@ export class ShrimpAnalysisService {
     const where: any = { userId };
 
     if (filter.species && filter.species !== 'all') {
-      where.species = { contains: filter.species, mode: 'insensitive' };
+      where.AND = [{ OR: [
+        { species: { contains: filter.species, mode: 'insensitive' } },
+        { species: GROUP_HISTORY_LABEL, description: { contains: filter.species, mode: 'insensitive' } },
+      ] }];
     }
 
     if (filter.status === 'healthy') {
@@ -342,8 +394,9 @@ export class ShrimpAnalysisService {
     const totalCount = allUserItems.length;
     const healthyCount = allUserItems.filter((i) => !i.abnormalDetected && !!i.healthStatus && i.healthStatus !== 'Chưa đánh giá').length;
     const warningCount = allUserItems.filter((i) => i.abnormalDetected).length;
-    const avgConfidence = totalCount > 0
-      ? Number((allUserItems.reduce((acc, curr) => acc + curr.confidence, 0) / totalCount).toFixed(1))
+    const scoredItems = allUserItems.filter((item) => item.species !== GROUP_HISTORY_LABEL);
+    const avgConfidence = scoredItems.length > 0
+      ? Number((scoredItems.reduce((acc, curr) => acc + curr.confidence, 0) / scoredItems.length).toFixed(1))
       : 0;
 
     const speciesBreakdown: Record<string, number> = {};

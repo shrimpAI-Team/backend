@@ -78,6 +78,10 @@ export type ChatMessage = Prisma.ChatMessageModel
  */
 export type ShrimpAnalysis = Prisma.ShrimpAnalysisModel
 /**
+ * Model ShrimpGroupImage
+ */
+export type ShrimpGroupImage = Prisma.ShrimpGroupImageModel
+/**
  * Model Pond
  * 
  */

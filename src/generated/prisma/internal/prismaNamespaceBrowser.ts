@@ -63,6 +63,7 @@ export const ModelName = {
   ChatSession: 'ChatSession',
   ChatMessage: 'ChatMessage',
   ShrimpAnalysis: 'ShrimpAnalysis',
+  ShrimpGroupImage: 'ShrimpGroupImage',
   Pond: 'Pond',
   CultureCycle: 'CultureCycle',
   PondJournal: 'PondJournal'
@@ -274,11 +275,21 @@ export const ShrimpAnalysisScalarFieldEnum = {
   colorAnalysis: 'colorAnalysis',
   uniformity: 'uniformity',
   abnormalities: 'abnormalities',
+  groupResult: 'groupResult',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type ShrimpAnalysisScalarFieldEnum = (typeof ShrimpAnalysisScalarFieldEnum)[keyof typeof ShrimpAnalysisScalarFieldEnum]
+
+
+export const ShrimpGroupImageScalarFieldEnum = {
+  analysisId: 'analysisId',
+  mimeType: 'mimeType',
+  data: 'data'
+} as const
+
+export type ShrimpGroupImageScalarFieldEnum = (typeof ShrimpGroupImageScalarFieldEnum)[keyof typeof ShrimpGroupImageScalarFieldEnum]
 
 
 export const PondScalarFieldEnum = {

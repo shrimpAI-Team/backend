@@ -95,6 +95,7 @@ export type ShrimpAnalysisCountAggregateOutputType = {
   colorAnalysis: number
   uniformity: number
   abnormalities: number
+  groupResult: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -170,6 +171,7 @@ export type ShrimpAnalysisCountAggregateInputType = {
   colorAnalysis?: true
   uniformity?: true
   abnormalities?: true
+  groupResult?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -282,6 +284,7 @@ export type ShrimpAnalysisGroupByOutputType = {
   colorAnalysis: runtime.JsonValue | null
   uniformity: runtime.JsonValue | null
   abnormalities: runtime.JsonValue | null
+  groupResult: runtime.JsonValue | null
   createdAt: Date
   updatedAt: Date
   _count: ShrimpAnalysisCountAggregateOutputType | null
@@ -330,9 +333,11 @@ export type ShrimpAnalysisWhereInput = {
   colorAnalysis?: Prisma.JsonNullableFilter<"ShrimpAnalysis">
   uniformity?: Prisma.JsonNullableFilter<"ShrimpAnalysis">
   abnormalities?: Prisma.JsonNullableFilter<"ShrimpAnalysis">
+  groupResult?: Prisma.JsonNullableFilter<"ShrimpAnalysis">
   createdAt?: Prisma.DateTimeFilter<"ShrimpAnalysis"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ShrimpAnalysis"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  groupImage?: Prisma.XOR<Prisma.ShrimpGroupImageNullableScalarRelationFilter, Prisma.ShrimpGroupImageWhereInput> | null
   cultureCycles?: Prisma.CultureCycleListRelationFilter
   chatMessages?: Prisma.ChatMessageListRelationFilter
 }
@@ -358,9 +363,11 @@ export type ShrimpAnalysisOrderByWithRelationInput = {
   colorAnalysis?: Prisma.SortOrderInput | Prisma.SortOrder
   uniformity?: Prisma.SortOrderInput | Prisma.SortOrder
   abnormalities?: Prisma.SortOrderInput | Prisma.SortOrder
+  groupResult?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
+  groupImage?: Prisma.ShrimpGroupImageOrderByWithRelationInput
   cultureCycles?: Prisma.CultureCycleOrderByRelationAggregateInput
   chatMessages?: Prisma.ChatMessageOrderByRelationAggregateInput
 }
@@ -389,9 +396,11 @@ export type ShrimpAnalysisWhereUniqueInput = Prisma.AtLeast<{
   colorAnalysis?: Prisma.JsonNullableFilter<"ShrimpAnalysis">
   uniformity?: Prisma.JsonNullableFilter<"ShrimpAnalysis">
   abnormalities?: Prisma.JsonNullableFilter<"ShrimpAnalysis">
+  groupResult?: Prisma.JsonNullableFilter<"ShrimpAnalysis">
   createdAt?: Prisma.DateTimeFilter<"ShrimpAnalysis"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ShrimpAnalysis"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  groupImage?: Prisma.XOR<Prisma.ShrimpGroupImageNullableScalarRelationFilter, Prisma.ShrimpGroupImageWhereInput> | null
   cultureCycles?: Prisma.CultureCycleListRelationFilter
   chatMessages?: Prisma.ChatMessageListRelationFilter
 }, "id">
@@ -417,6 +426,7 @@ export type ShrimpAnalysisOrderByWithAggregationInput = {
   colorAnalysis?: Prisma.SortOrderInput | Prisma.SortOrder
   uniformity?: Prisma.SortOrderInput | Prisma.SortOrder
   abnormalities?: Prisma.SortOrderInput | Prisma.SortOrder
+  groupResult?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.ShrimpAnalysisCountOrderByAggregateInput
@@ -450,6 +460,7 @@ export type ShrimpAnalysisScalarWhereWithAggregatesInput = {
   colorAnalysis?: Prisma.JsonNullableWithAggregatesFilter<"ShrimpAnalysis">
   uniformity?: Prisma.JsonNullableWithAggregatesFilter<"ShrimpAnalysis">
   abnormalities?: Prisma.JsonNullableWithAggregatesFilter<"ShrimpAnalysis">
+  groupResult?: Prisma.JsonNullableWithAggregatesFilter<"ShrimpAnalysis">
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"ShrimpAnalysis"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"ShrimpAnalysis"> | Date | string
 }
@@ -474,9 +485,11 @@ export type ShrimpAnalysisCreateInput = {
   colorAnalysis?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   uniformity?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   abnormalities?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  groupResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutShrimpAnalysesInput
+  groupImage?: Prisma.ShrimpGroupImageCreateNestedOneWithoutAnalysisInput
   cultureCycles?: Prisma.CultureCycleCreateNestedManyWithoutAnalysisInput
   chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutAnalysisInput
 }
@@ -502,8 +515,10 @@ export type ShrimpAnalysisUncheckedCreateInput = {
   colorAnalysis?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   uniformity?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   abnormalities?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  groupResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
+  groupImage?: Prisma.ShrimpGroupImageUncheckedCreateNestedOneWithoutAnalysisInput
   cultureCycles?: Prisma.CultureCycleUncheckedCreateNestedManyWithoutAnalysisInput
   chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutAnalysisInput
 }
@@ -528,9 +543,11 @@ export type ShrimpAnalysisUpdateInput = {
   colorAnalysis?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   uniformity?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   abnormalities?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  groupResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutShrimpAnalysesNestedInput
+  groupImage?: Prisma.ShrimpGroupImageUpdateOneWithoutAnalysisNestedInput
   cultureCycles?: Prisma.CultureCycleUpdateManyWithoutAnalysisNestedInput
   chatMessages?: Prisma.ChatMessageUpdateManyWithoutAnalysisNestedInput
 }
@@ -556,8 +573,10 @@ export type ShrimpAnalysisUncheckedUpdateInput = {
   colorAnalysis?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   uniformity?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   abnormalities?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  groupResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  groupImage?: Prisma.ShrimpGroupImageUncheckedUpdateOneWithoutAnalysisNestedInput
   cultureCycles?: Prisma.CultureCycleUncheckedUpdateManyWithoutAnalysisNestedInput
   chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutAnalysisNestedInput
 }
@@ -583,6 +602,7 @@ export type ShrimpAnalysisCreateManyInput = {
   colorAnalysis?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   uniformity?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   abnormalities?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  groupResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -607,6 +627,7 @@ export type ShrimpAnalysisUpdateManyMutationInput = {
   colorAnalysis?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   uniformity?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   abnormalities?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  groupResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -632,6 +653,7 @@ export type ShrimpAnalysisUncheckedUpdateManyInput = {
   colorAnalysis?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   uniformity?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   abnormalities?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  groupResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -680,6 +702,7 @@ export type ShrimpAnalysisCountOrderByAggregateInput = {
   colorAnalysis?: Prisma.SortOrder
   uniformity?: Prisma.SortOrder
   abnormalities?: Prisma.SortOrder
+  groupResult?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -730,6 +753,11 @@ export type ShrimpAnalysisMinOrderByAggregateInput = {
 
 export type ShrimpAnalysisSumOrderByAggregateInput = {
   confidence?: Prisma.SortOrder
+}
+
+export type ShrimpAnalysisScalarRelationFilter = {
+  is?: Prisma.ShrimpAnalysisWhereInput
+  isNot?: Prisma.ShrimpAnalysisWhereInput
 }
 
 export type ShrimpAnalysisCreateNestedManyWithoutUserInput = {
@@ -807,6 +835,20 @@ export type ShrimpAnalysisUpdatealertsInput = {
   push?: string | string[]
 }
 
+export type ShrimpAnalysisCreateNestedOneWithoutGroupImageInput = {
+  create?: Prisma.XOR<Prisma.ShrimpAnalysisCreateWithoutGroupImageInput, Prisma.ShrimpAnalysisUncheckedCreateWithoutGroupImageInput>
+  connectOrCreate?: Prisma.ShrimpAnalysisCreateOrConnectWithoutGroupImageInput
+  connect?: Prisma.ShrimpAnalysisWhereUniqueInput
+}
+
+export type ShrimpAnalysisUpdateOneRequiredWithoutGroupImageNestedInput = {
+  create?: Prisma.XOR<Prisma.ShrimpAnalysisCreateWithoutGroupImageInput, Prisma.ShrimpAnalysisUncheckedCreateWithoutGroupImageInput>
+  connectOrCreate?: Prisma.ShrimpAnalysisCreateOrConnectWithoutGroupImageInput
+  upsert?: Prisma.ShrimpAnalysisUpsertWithoutGroupImageInput
+  connect?: Prisma.ShrimpAnalysisWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ShrimpAnalysisUpdateToOneWithWhereWithoutGroupImageInput, Prisma.ShrimpAnalysisUpdateWithoutGroupImageInput>, Prisma.ShrimpAnalysisUncheckedUpdateWithoutGroupImageInput>
+}
+
 export type ShrimpAnalysisCreateNestedOneWithoutCultureCyclesInput = {
   create?: Prisma.XOR<Prisma.ShrimpAnalysisCreateWithoutCultureCyclesInput, Prisma.ShrimpAnalysisUncheckedCreateWithoutCultureCyclesInput>
   connectOrCreate?: Prisma.ShrimpAnalysisCreateOrConnectWithoutCultureCyclesInput
@@ -843,8 +885,10 @@ export type ShrimpAnalysisCreateWithoutUserInput = {
   colorAnalysis?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   uniformity?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   abnormalities?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  groupResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
+  groupImage?: Prisma.ShrimpGroupImageCreateNestedOneWithoutAnalysisInput
   cultureCycles?: Prisma.CultureCycleCreateNestedManyWithoutAnalysisInput
   chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutAnalysisInput
 }
@@ -869,8 +913,10 @@ export type ShrimpAnalysisUncheckedCreateWithoutUserInput = {
   colorAnalysis?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   uniformity?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   abnormalities?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  groupResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
+  groupImage?: Prisma.ShrimpGroupImageUncheckedCreateNestedOneWithoutAnalysisInput
   cultureCycles?: Prisma.CultureCycleUncheckedCreateNestedManyWithoutAnalysisInput
   chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutAnalysisInput
 }
@@ -925,6 +971,7 @@ export type ShrimpAnalysisScalarWhereInput = {
   colorAnalysis?: Prisma.JsonNullableFilter<"ShrimpAnalysis">
   uniformity?: Prisma.JsonNullableFilter<"ShrimpAnalysis">
   abnormalities?: Prisma.JsonNullableFilter<"ShrimpAnalysis">
+  groupResult?: Prisma.JsonNullableFilter<"ShrimpAnalysis">
   createdAt?: Prisma.DateTimeFilter<"ShrimpAnalysis"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ShrimpAnalysis"> | Date | string
 }
@@ -949,9 +996,11 @@ export type ShrimpAnalysisCreateWithoutChatMessagesInput = {
   colorAnalysis?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   uniformity?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   abnormalities?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  groupResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutShrimpAnalysesInput
+  groupImage?: Prisma.ShrimpGroupImageCreateNestedOneWithoutAnalysisInput
   cultureCycles?: Prisma.CultureCycleCreateNestedManyWithoutAnalysisInput
 }
 
@@ -976,8 +1025,10 @@ export type ShrimpAnalysisUncheckedCreateWithoutChatMessagesInput = {
   colorAnalysis?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   uniformity?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   abnormalities?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  groupResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
+  groupImage?: Prisma.ShrimpGroupImageUncheckedCreateNestedOneWithoutAnalysisInput
   cultureCycles?: Prisma.CultureCycleUncheckedCreateNestedManyWithoutAnalysisInput
 }
 
@@ -1017,9 +1068,11 @@ export type ShrimpAnalysisUpdateWithoutChatMessagesInput = {
   colorAnalysis?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   uniformity?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   abnormalities?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  groupResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutShrimpAnalysesNestedInput
+  groupImage?: Prisma.ShrimpGroupImageUpdateOneWithoutAnalysisNestedInput
   cultureCycles?: Prisma.CultureCycleUpdateManyWithoutAnalysisNestedInput
 }
 
@@ -1044,9 +1097,139 @@ export type ShrimpAnalysisUncheckedUpdateWithoutChatMessagesInput = {
   colorAnalysis?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   uniformity?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   abnormalities?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  groupResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  groupImage?: Prisma.ShrimpGroupImageUncheckedUpdateOneWithoutAnalysisNestedInput
+  cultureCycles?: Prisma.CultureCycleUncheckedUpdateManyWithoutAnalysisNestedInput
+}
+
+export type ShrimpAnalysisCreateWithoutGroupImageInput = {
+  id?: string
+  imageUrl: string
+  originalName?: string | null
+  species: string
+  scientificName: string
+  confidence: number
+  healthStatus?: string | null
+  sizeEstimate?: string | null
+  commercialGrade?: string | null
+  description?: string | null
+  abnormalDetected?: boolean
+  alerts?: Prisma.ShrimpAnalysisCreatealertsInput | string[]
+  modelStatus?: string | null
+  processingTime?: string | null
+  imageDimensions?: string | null
+  sizeMetrics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  colorAnalysis?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  uniformity?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  abnormalities?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  groupResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutShrimpAnalysesInput
+  cultureCycles?: Prisma.CultureCycleCreateNestedManyWithoutAnalysisInput
+  chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutAnalysisInput
+}
+
+export type ShrimpAnalysisUncheckedCreateWithoutGroupImageInput = {
+  id?: string
+  userId: string
+  imageUrl: string
+  originalName?: string | null
+  species: string
+  scientificName: string
+  confidence: number
+  healthStatus?: string | null
+  sizeEstimate?: string | null
+  commercialGrade?: string | null
+  description?: string | null
+  abnormalDetected?: boolean
+  alerts?: Prisma.ShrimpAnalysisCreatealertsInput | string[]
+  modelStatus?: string | null
+  processingTime?: string | null
+  imageDimensions?: string | null
+  sizeMetrics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  colorAnalysis?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  uniformity?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  abnormalities?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  groupResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  cultureCycles?: Prisma.CultureCycleUncheckedCreateNestedManyWithoutAnalysisInput
+  chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutAnalysisInput
+}
+
+export type ShrimpAnalysisCreateOrConnectWithoutGroupImageInput = {
+  where: Prisma.ShrimpAnalysisWhereUniqueInput
+  create: Prisma.XOR<Prisma.ShrimpAnalysisCreateWithoutGroupImageInput, Prisma.ShrimpAnalysisUncheckedCreateWithoutGroupImageInput>
+}
+
+export type ShrimpAnalysisUpsertWithoutGroupImageInput = {
+  update: Prisma.XOR<Prisma.ShrimpAnalysisUpdateWithoutGroupImageInput, Prisma.ShrimpAnalysisUncheckedUpdateWithoutGroupImageInput>
+  create: Prisma.XOR<Prisma.ShrimpAnalysisCreateWithoutGroupImageInput, Prisma.ShrimpAnalysisUncheckedCreateWithoutGroupImageInput>
+  where?: Prisma.ShrimpAnalysisWhereInput
+}
+
+export type ShrimpAnalysisUpdateToOneWithWhereWithoutGroupImageInput = {
+  where?: Prisma.ShrimpAnalysisWhereInput
+  data: Prisma.XOR<Prisma.ShrimpAnalysisUpdateWithoutGroupImageInput, Prisma.ShrimpAnalysisUncheckedUpdateWithoutGroupImageInput>
+}
+
+export type ShrimpAnalysisUpdateWithoutGroupImageInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  originalName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  species?: Prisma.StringFieldUpdateOperationsInput | string
+  scientificName?: Prisma.StringFieldUpdateOperationsInput | string
+  confidence?: Prisma.FloatFieldUpdateOperationsInput | number
+  healthStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sizeEstimate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  commercialGrade?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  abnormalDetected?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  alerts?: Prisma.ShrimpAnalysisUpdatealertsInput | string[]
+  modelStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  processingTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  imageDimensions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sizeMetrics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  colorAnalysis?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  uniformity?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  abnormalities?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  groupResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutShrimpAnalysesNestedInput
+  cultureCycles?: Prisma.CultureCycleUpdateManyWithoutAnalysisNestedInput
+  chatMessages?: Prisma.ChatMessageUpdateManyWithoutAnalysisNestedInput
+}
+
+export type ShrimpAnalysisUncheckedUpdateWithoutGroupImageInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  originalName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  species?: Prisma.StringFieldUpdateOperationsInput | string
+  scientificName?: Prisma.StringFieldUpdateOperationsInput | string
+  confidence?: Prisma.FloatFieldUpdateOperationsInput | number
+  healthStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sizeEstimate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  commercialGrade?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  abnormalDetected?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  alerts?: Prisma.ShrimpAnalysisUpdatealertsInput | string[]
+  modelStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  processingTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  imageDimensions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sizeMetrics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  colorAnalysis?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  uniformity?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  abnormalities?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  groupResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cultureCycles?: Prisma.CultureCycleUncheckedUpdateManyWithoutAnalysisNestedInput
+  chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutAnalysisNestedInput
 }
 
 export type ShrimpAnalysisCreateWithoutCultureCyclesInput = {
@@ -1069,9 +1252,11 @@ export type ShrimpAnalysisCreateWithoutCultureCyclesInput = {
   colorAnalysis?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   uniformity?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   abnormalities?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  groupResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutShrimpAnalysesInput
+  groupImage?: Prisma.ShrimpGroupImageCreateNestedOneWithoutAnalysisInput
   chatMessages?: Prisma.ChatMessageCreateNestedManyWithoutAnalysisInput
 }
 
@@ -1096,8 +1281,10 @@ export type ShrimpAnalysisUncheckedCreateWithoutCultureCyclesInput = {
   colorAnalysis?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   uniformity?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   abnormalities?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  groupResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
+  groupImage?: Prisma.ShrimpGroupImageUncheckedCreateNestedOneWithoutAnalysisInput
   chatMessages?: Prisma.ChatMessageUncheckedCreateNestedManyWithoutAnalysisInput
 }
 
@@ -1137,9 +1324,11 @@ export type ShrimpAnalysisUpdateWithoutCultureCyclesInput = {
   colorAnalysis?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   uniformity?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   abnormalities?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  groupResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutShrimpAnalysesNestedInput
+  groupImage?: Prisma.ShrimpGroupImageUpdateOneWithoutAnalysisNestedInput
   chatMessages?: Prisma.ChatMessageUpdateManyWithoutAnalysisNestedInput
 }
 
@@ -1164,8 +1353,10 @@ export type ShrimpAnalysisUncheckedUpdateWithoutCultureCyclesInput = {
   colorAnalysis?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   uniformity?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   abnormalities?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  groupResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  groupImage?: Prisma.ShrimpGroupImageUncheckedUpdateOneWithoutAnalysisNestedInput
   chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutAnalysisNestedInput
 }
 
@@ -1189,6 +1380,7 @@ export type ShrimpAnalysisCreateManyUserInput = {
   colorAnalysis?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   uniformity?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   abnormalities?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  groupResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -1213,8 +1405,10 @@ export type ShrimpAnalysisUpdateWithoutUserInput = {
   colorAnalysis?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   uniformity?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   abnormalities?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  groupResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  groupImage?: Prisma.ShrimpGroupImageUpdateOneWithoutAnalysisNestedInput
   cultureCycles?: Prisma.CultureCycleUpdateManyWithoutAnalysisNestedInput
   chatMessages?: Prisma.ChatMessageUpdateManyWithoutAnalysisNestedInput
 }
@@ -1239,8 +1433,10 @@ export type ShrimpAnalysisUncheckedUpdateWithoutUserInput = {
   colorAnalysis?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   uniformity?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   abnormalities?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  groupResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  groupImage?: Prisma.ShrimpGroupImageUncheckedUpdateOneWithoutAnalysisNestedInput
   cultureCycles?: Prisma.CultureCycleUncheckedUpdateManyWithoutAnalysisNestedInput
   chatMessages?: Prisma.ChatMessageUncheckedUpdateManyWithoutAnalysisNestedInput
 }
@@ -1265,6 +1461,7 @@ export type ShrimpAnalysisUncheckedUpdateManyWithoutUserInput = {
   colorAnalysis?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   uniformity?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   abnormalities?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  groupResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1330,9 +1527,11 @@ export type ShrimpAnalysisSelect<ExtArgs extends runtime.Types.Extensions.Intern
   colorAnalysis?: boolean
   uniformity?: boolean
   abnormalities?: boolean
+  groupResult?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  groupImage?: boolean | Prisma.ShrimpAnalysis$groupImageArgs<ExtArgs>
   cultureCycles?: boolean | Prisma.ShrimpAnalysis$cultureCyclesArgs<ExtArgs>
   chatMessages?: boolean | Prisma.ShrimpAnalysis$chatMessagesArgs<ExtArgs>
   _count?: boolean | Prisma.ShrimpAnalysisCountOutputTypeDefaultArgs<ExtArgs>
@@ -1359,6 +1558,7 @@ export type ShrimpAnalysisSelectCreateManyAndReturn<ExtArgs extends runtime.Type
   colorAnalysis?: boolean
   uniformity?: boolean
   abnormalities?: boolean
+  groupResult?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -1385,6 +1585,7 @@ export type ShrimpAnalysisSelectUpdateManyAndReturn<ExtArgs extends runtime.Type
   colorAnalysis?: boolean
   uniformity?: boolean
   abnormalities?: boolean
+  groupResult?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -1411,13 +1612,15 @@ export type ShrimpAnalysisSelectScalar = {
   colorAnalysis?: boolean
   uniformity?: boolean
   abnormalities?: boolean
+  groupResult?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type ShrimpAnalysisOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "imageUrl" | "originalName" | "species" | "scientificName" | "confidence" | "healthStatus" | "sizeEstimate" | "commercialGrade" | "description" | "abnormalDetected" | "alerts" | "modelStatus" | "processingTime" | "imageDimensions" | "sizeMetrics" | "colorAnalysis" | "uniformity" | "abnormalities" | "createdAt" | "updatedAt", ExtArgs["result"]["shrimpAnalysis"]>
+export type ShrimpAnalysisOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "imageUrl" | "originalName" | "species" | "scientificName" | "confidence" | "healthStatus" | "sizeEstimate" | "commercialGrade" | "description" | "abnormalDetected" | "alerts" | "modelStatus" | "processingTime" | "imageDimensions" | "sizeMetrics" | "colorAnalysis" | "uniformity" | "abnormalities" | "groupResult" | "createdAt" | "updatedAt", ExtArgs["result"]["shrimpAnalysis"]>
 export type ShrimpAnalysisInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  groupImage?: boolean | Prisma.ShrimpAnalysis$groupImageArgs<ExtArgs>
   cultureCycles?: boolean | Prisma.ShrimpAnalysis$cultureCyclesArgs<ExtArgs>
   chatMessages?: boolean | Prisma.ShrimpAnalysis$chatMessagesArgs<ExtArgs>
   _count?: boolean | Prisma.ShrimpAnalysisCountOutputTypeDefaultArgs<ExtArgs>
@@ -1433,6 +1636,7 @@ export type $ShrimpAnalysisPayload<ExtArgs extends runtime.Types.Extensions.Inte
   name: "ShrimpAnalysis"
   objects: {
     user: Prisma.$UserPayload<ExtArgs>
+    groupImage: Prisma.$ShrimpGroupImagePayload<ExtArgs> | null
     cultureCycles: Prisma.$CultureCyclePayload<ExtArgs>[]
     chatMessages: Prisma.$ChatMessagePayload<ExtArgs>[]
   }
@@ -1457,6 +1661,7 @@ export type $ShrimpAnalysisPayload<ExtArgs extends runtime.Types.Extensions.Inte
     colorAnalysis: runtime.JsonValue | null
     uniformity: runtime.JsonValue | null
     abnormalities: runtime.JsonValue | null
+    groupResult: runtime.JsonValue | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["shrimpAnalysis"]>
@@ -1854,6 +2059,7 @@ readonly fields: ShrimpAnalysisFieldRefs;
 export interface Prisma__ShrimpAnalysisClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  groupImage<T extends Prisma.ShrimpAnalysis$groupImageArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ShrimpAnalysis$groupImageArgs<ExtArgs>>): Prisma.Prisma__ShrimpGroupImageClient<runtime.Types.Result.GetResult<Prisma.$ShrimpGroupImagePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   cultureCycles<T extends Prisma.ShrimpAnalysis$cultureCyclesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ShrimpAnalysis$cultureCyclesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CultureCyclePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   chatMessages<T extends Prisma.ShrimpAnalysis$chatMessagesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ShrimpAnalysis$chatMessagesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ChatMessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
@@ -1905,6 +2111,7 @@ export interface ShrimpAnalysisFieldRefs {
   readonly colorAnalysis: Prisma.FieldRef<"ShrimpAnalysis", 'Json'>
   readonly uniformity: Prisma.FieldRef<"ShrimpAnalysis", 'Json'>
   readonly abnormalities: Prisma.FieldRef<"ShrimpAnalysis", 'Json'>
+  readonly groupResult: Prisma.FieldRef<"ShrimpAnalysis", 'Json'>
   readonly createdAt: Prisma.FieldRef<"ShrimpAnalysis", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"ShrimpAnalysis", 'DateTime'>
 }
@@ -2305,6 +2512,25 @@ export type ShrimpAnalysisDeleteManyArgs<ExtArgs extends runtime.Types.Extension
    * Limit how many ShrimpAnalyses to delete.
    */
   limit?: number
+}
+
+/**
+ * ShrimpAnalysis.groupImage
+ */
+export type ShrimpAnalysis$groupImageArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ShrimpGroupImage
+   */
+  select?: Prisma.ShrimpGroupImageSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ShrimpGroupImage
+   */
+  omit?: Prisma.ShrimpGroupImageOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ShrimpGroupImageInclude<ExtArgs> | null
+  where?: Prisma.ShrimpGroupImageWhereInput
 }
 
 /**

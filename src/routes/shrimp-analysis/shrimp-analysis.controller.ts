@@ -31,6 +31,16 @@ export class ShrimpAnalysisController {
   }
 
   @Public()
+  @Get('group-image/:filename')
+  async getGroupImage(@Param('filename') filename: string, @Res() res: any) {
+    const id = filename.match(/^([\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})\.(?:jpg|png|webp)$/i)?.[1];
+    const image = id && await this.service.getGroupImage(id);
+    if (!image) throw new NotFoundException('Hình ảnh giám định không tồn tại.');
+    res.setHeader('Content-Type', image.mimeType);
+    return res.send(Buffer.from(image.data));
+  }
+
+  @Public()
   @Get('image/:filename')
   getImage(@Param('filename') filename: string, @Res() res: any) {
     const safeFilename = path.basename(filename);
@@ -87,7 +97,7 @@ export class ShrimpAnalysisController {
     }
 
     if (mode === 'auto') return this.service.analyzeAuto(file, req.user?.id);
-    if (mode === 'group') return this.service.analyzeGroup(file);
+    if (mode === 'group') return this.service.analyzeGroupAndSave(file, req.user?.id);
     return this.service.analyze(file, req.user?.id);
   }
 
