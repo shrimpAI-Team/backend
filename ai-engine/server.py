@@ -31,6 +31,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+@app.get("/")
+def root_status():
+    return {"status": "ok", "service": "shrimpAI Vision Engine"}
+
+
 @app.get("/health")
 def health_check():
     try:
@@ -92,5 +97,7 @@ def analyze_upload(file, predict):
 
 if __name__ == "__main__":
     import uvicorn
-    print("🚀 Đang khởi động shrimpAI Vision Engine tại http://127.0.0.1:8000...")
-    uvicorn.run(app, host="127.0.0.1", port=8000)
+    host = os.environ.get("HOST", "127.0.0.1")
+    port = int(os.environ.get("PORT", "8000"))
+    print(f"🚀 Đang khởi động shrimpAI Vision Engine tại http://{host}:{port}...")
+    uvicorn.run(app, host=host, port=port)
