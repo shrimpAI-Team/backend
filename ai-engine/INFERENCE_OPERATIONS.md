@@ -114,8 +114,11 @@ verifier. It checks three views of each crop and can revise a label to tiger shr
 or giant freshwater prawn when the views agree and the score is high. Unidentified
 bodies get a second check with a slightly tighter crop. The existing classifier
 supplies the other groups. Prepare the vision-only checkpoint once with
-`pip install open_clip_torch` and
+`pip install open_clip_torch==3.2.0` and
 `python scripts/export_group_species_verifier.py models/bioclip/group_species_verifier.pt`.
+The Docker build exports this checkpoint at the pinned BioCLIP revision and
+includes the pinned MobileSAM weights. The running container loads the prepared
+weights locally.
 Inference loads this local checkpoint with PyTorch. Use `SHRIMP_GROUP_VERIFIER_PATH`
 for another path or `SHRIMP_GROUP_VERIFIER=0` to disable it.
 

@@ -5,6 +5,9 @@ from pathlib import Path
 
 from group_species_verifier import LABELS
 
+BIOCLIP_REPO = 'imageomics/bioclip'
+BIOCLIP_REVISION = 'ce901ab3c6a913f9e9ef94ce6d27761069f4f01c'
+
 PROMPTS = {
     'tom_su': ('Penaeus monodon', 'black tiger prawn', 'giant tiger shrimp'),
     'the_chan_trang': ('Litopenaeus vannamei', 'Penaeus vannamei', 'Pacific whiteleg shrimp'),
@@ -21,12 +24,17 @@ PROMPTS = {
 def export(output):
     import open_clip
     import torch
+    from huggingface_hub import snapshot_download
     from torch.nn.functional import normalize
 
     if output.exists():
         raise FileExistsError(output)
 
-    model, _, _ = open_clip.create_model_and_transforms('hf-hub:imageomics/bioclip')
+    source = snapshot_download(
+        BIOCLIP_REPO, revision=BIOCLIP_REVISION,
+        allow_patterns=['open_clip_config.json', 'open_clip_pytorch_model.bin'],
+    )
+    model, _, _ = open_clip.create_model_and_transforms(f'local-dir:{source}')
     model.eval()
     tokenizer = open_clip.get_tokenizer('ViT-B-16')
 
