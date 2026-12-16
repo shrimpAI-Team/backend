@@ -1,4 +1,5 @@
 import {
+  IsBoolean,
   IsEmail,
   IsEnum,
   IsNotEmpty,
@@ -45,6 +46,10 @@ export class VerifyEmailOtpDto {
 
   @Length(6, 6, { message: 'Mã OTP gồm 6 chữ số' })
   code!: string;
+
+  @IsOptional()
+  @IsBoolean()
+  verifyOnly?: boolean;
 }
 
 export class ResendOtpDto {

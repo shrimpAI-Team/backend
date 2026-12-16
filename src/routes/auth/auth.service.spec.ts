@@ -175,7 +175,10 @@ describe('AuthService registration verification', () => {
     expect(sessions.createSessionForDevice).not.toHaveBeenCalled();
   });
 
-  it('grants a session after the user submits the registration OTP', async () => {
+  it.each([
+    { verifyOnly: true, status: 'EMAIL_VERIFIED', sessionsCreated: 0 },
+    { verifyOnly: undefined, status: 'AUTHENTICATED', sessionsCreated: 1 },
+  ])('returns $status after the user submits the registration OTP', async ({ verifyOnly, status, sessionsCreated }) => {
     const { service, prisma, mail, sessions, baseUser } = makeAuth(true);
     await service.register({ email: baseUser.email, password: 'Password123' });
     const code = mail.sendOtp.mock.calls[0][1];
@@ -186,8 +189,11 @@ describe('AuthService registration verification', () => {
       attempts: 0,
     });
 
-    await expect(service.verifyRegistrationOtp({ email: baseUser.email, code }, DEVICE))
-      .resolves.toMatchObject({ status: 'AUTHENTICATED' });
+    const result = await service.verifyRegistrationOtp({ email: baseUser.email, code, verifyOnly }, DEVICE);
+    expect(result).toMatchObject({ status });
+    if (verifyOnly) {
+      expect(result).toEqual({ status: 'EMAIL_VERIFIED', email: baseUser.email });
+    }
     expect(prisma.otpToken.update).toHaveBeenCalledWith({
       where: { id: 'otp-1' },
       data: { consumedAt: expect.any(Date) },
@@ -196,7 +202,7 @@ describe('AuthService registration verification', () => {
       where: { id: baseUser.id },
       data: { emailVerifiedAt: expect.any(Date) },
     });
-    expect(sessions.createSessionForDevice).toHaveBeenCalledTimes(1);
+    expect(sessions.createSessionForDevice).toHaveBeenCalledTimes(sessionsCreated);
   });
 
   it('does not authenticate unverified users on login when SMTP fails', async () => {

@@ -240,6 +240,10 @@ export class AuthService {
       data: { emailVerifiedAt: new Date() },
     });
 
+    if (dto.verifyOnly) {
+      return { status: 'EMAIL_VERIFIED' as const, email: verified.email };
+    }
+
     return this.grantTokens(verified, device);
   }
 
