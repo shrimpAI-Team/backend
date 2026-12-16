@@ -129,10 +129,11 @@ export class AdminController {
       mimetype: string;
       size: number;
     },
+    @Query('mode') mode?: string,
   ) {
     if (!file) {
       throw new BadRequestException('Vui lòng chọn hình ảnh để kiểm tra.');
     }
-    return this.adminService.testAnalyze(file);
+    return this.adminService.testAnalyze(file, mode === 'auto');
   }
 }

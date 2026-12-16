@@ -542,9 +542,11 @@ export class AdminService {
   /**
    * Test chẩn đoán ảnh tôm trực tiếp cho Admin
    */
-  async testAnalyze(file: UploadedFileParam) {
+  async testAnalyze(file: UploadedFileParam, auto = false) {
     const startTime = Date.now();
-    const result = await this.shrimpService.analyze(file);
+    const result = auto
+      ? await this.shrimpService.analyzeAuto(file)
+      : await this.shrimpService.analyze(file);
     const totalLatencyMs = Date.now() - startTime;
 
     return {
