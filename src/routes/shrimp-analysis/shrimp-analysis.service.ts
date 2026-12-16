@@ -16,6 +16,17 @@ import {
 
 const GROUP_SCAN_TIMEOUT_MS = 120_000;
 
+const GROUP_SPECIES_LABELS = new Map<string, string>([
+  ['the_chan_trang', 'Tôm thẻ chân trắng'],
+  ['tom_su', 'Tôm sú'],
+  ['tom_cang_xanh', 'Tôm càng xanh'],
+  ['tom_dat', 'Tôm đất'],
+  ['tom_hum', 'Tôm hùm'],
+  ['tom_hum_dat', 'Tôm hùm đất (Crawfish)'],
+  ['tom_tit', 'Tôm tít (Bề bề)'],
+  ['tep_kieng', 'Tép cảnh (Cherry Shrimp)'],
+]);
+
 export interface UploadedFileParam {
   buffer: Buffer;
   originalname: string;
@@ -195,8 +206,17 @@ export class ShrimpAnalysisService {
   }
 
   async analyzeAuto(file: UploadedFileParam, userId?: string): Promise<ShrimpAutoResultDto> {
-    const group = await this.analyzeGroup(file);
-    if (group.detections.length + group.unidentifiedCount > 1) {
+    let group: ShrimpGroupResultDto | null = null;
+    try {
+      group = await this.analyzeGroup(file);
+    } catch (error) {
+      if (!(error instanceof ServiceUnavailableException)) throw error;
+      this.logger?.warn?.(
+        `Nhận diện nhiều giống tôm tạm không khả dụng (${error.message}); chuyển sang phân tích đơn.`,
+      );
+    }
+
+    if (group && group.detections.length + group.unidentifiedCount > 1) {
       return { mode: 'group', result: group };
     }
 
@@ -208,10 +228,10 @@ export class ShrimpAnalysisService {
       const response = await this.requestPython(file, 'predict-group', GROUP_SCAN_TIMEOUT_MS);
       if (response.ok) return this.mapGroupResult(await response.json());
     } catch {
-      this.logger.debug('Không nhận được kết quả tách cá thể qua FastAPI.');
+      this.logger?.debug?.('Không nhận được kết quả tách cá thể qua FastAPI.');
     }
 
-    const scriptPath = this.getScriptPath();
+    const scriptPath = this.getScriptPath?.();
     if (scriptPath) {
       const imagePath = path.join(os.tmpdir(), `shrimp_group_${randomUUID()}`);
       try {
@@ -221,14 +241,19 @@ export class ShrimpAnalysisService {
         );
         return this.mapGroupResult(data);
       } catch (error) {
-        this.logger.warn(`Nhận diện nhiều giống tôm thất bại: ${error instanceof Error ? error.message : String(error)}`);
+        this.logger?.warn?.(`Nhận diện nhiều giống tôm thất bại: ${error instanceof Error ? error.message : String(error)}`);
       } finally {
         try {
           fs.rmSync(imagePath, { force: true });
         } catch (error) {
-          this.logger.warn(`Không thể dọn ảnh tạm: ${String(error)}`);
+          this.logger?.warn?.(`Không thể dọn ảnh tạm: ${String(error)}`);
         }
       }
+    }
+
+    const geminiGroup = await this.analyzeGroupWithGeminiVision?.(file);
+    if (geminiGroup) {
+      return geminiGroup;
     }
 
     throw new ServiceUnavailableException('Chưa thể nhận diện nhiều giống tôm. Vui lòng thử lại sau.');
@@ -565,11 +590,23 @@ export class ShrimpAnalysisService {
     });
   }
 
+  private detectImageMime(file: UploadedFileParam): string {
+    const sig = file.buffer.subarray(0, 12).toString('hex');
+    if (sig.startsWith('ffd8ff')) return 'image/jpeg';
+    if (sig.startsWith('89504e470d0a1a0a')) return 'image/png';
+    if (sig.startsWith('52494646') && sig.endsWith('57454250')) return 'image/webp';
+    return ['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)
+      ? file.mimetype
+      : 'image/jpeg';
+  }
+
   /**
-   * Cloud Fallback: Phân tích hình ảnh tôm bằng Google Gemini Multimodal Vision API
-   * Tự động kích hoạt khi môi trường không có FastAPI / Python cục bộ (máy chủ Render, Vercel...)
+   * Gọi Google Gemini Vision và parse JSON đầu ra với danh sách model dự phòng.
    */
-  private async analyzeWithGeminiVision(file: UploadedFileParam): Promise<ShrimpResultDto | null> {
+  private async callGeminiVisionJson(
+    file: UploadedFileParam,
+    promptText: string,
+  ): Promise<{ model: string; parsed: any } | null> {
     const apiKey = process.env.GEMINI_API_KEY?.trim();
     if (!apiKey || apiKey.length < 10) {
       this.logger?.warn?.('Không tìm thấy GEMINI_API_KEY để chạy Cloud Vision fallback.');
@@ -587,42 +624,8 @@ export class ShrimpAnalysisService {
       ...(preferredModel && legacyBrokenModels.has(preferredModel) ? [preferredModel] : []),
     ];
     const uniqueModels = [...new Set(modelsToTry)];
-
     const base64Data = file.buffer.toString('base64');
-    const sig = file.buffer.subarray(0, 12).toString('hex');
-    const detectedMime = sig.startsWith('ffd8ff')
-      ? 'image/jpeg'
-      : sig.startsWith('89504e470d0a1a0a')
-        ? 'image/png'
-        : sig.startsWith('52494646') && sig.endsWith('57454250')
-          ? 'image/webp'
-          : undefined;
-    const mimeType =
-      detectedMime ||
-      (['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype) ? file.mimetype : 'image/jpeg');
-
-    const promptText = `Bạn là Trợ lý AI Giám định Thị giác & Bệnh học Tôm chuyên nghiệp của shrimpAI (Việt Nam).
-Hãy quan sát và phân tích thật kỹ hình ảnh được cung cấp và trả về kết quả định dạng JSON THUẦN TÚY (không markdown block, không chú thích ngoài JSON) theo đúng cấu trúc sau:
-
-{
-  "is_shrimp": true hoặc false (ảnh có chứa cá thể tôm thật hay không),
-  "species_id": "the_chan_trang" hoặc "tom_su" hoặc "tom_cang_xanh" hoặc "tom_hum" hoặc "tom_tit" hoặc "tom_dat" hoặc "tom_hum_dat" hoặc "tep_kieng" hoặc "unknown",
-  "species_name": "Tên tiếng Việt chuẩn: Tôm thẻ chân trắng / Tôm sú / Tôm càng xanh / Tôm hùm / Tôm tít (Bề bề) / Tôm đất / Tôm hùm đất (Crawfish) / Tép cảnh (Cherry Shrimp)",
-  "scientific_name": "Tên khoa học quốc tế (ví dụ: Litopenaeus vannamei, Penaeus monodon, Macrobrachium rosenbergii...)",
-  "confidence": số thực từ 75.0 đến 98.5 (độ tự tin nhận diện %),
-  "description": "Mô tả nhận xét sinh học, hình thái, chân bơi, đuôi, vỏ của mẫu tôm trong ảnh",
-  "commercial_grade": "Loại 1 (Xuất khẩu)" hoặc "Đạt chuẩn thương phẩm" hoặc "Tôm loại 2",
-  "health_status": "Khỏe mạnh" hoặc "Cần theo dõi" hoặc "Dấu hiệu bất thường",
-  "has_abnormalities": true hoặc false,
-  "visual_sign": "no_visible_target_sign" hoặc "black_gill" hoặc "white_spot_like" hoặc "yellow_head_like",
-  "health_summary": "Tóm tắt ngắn gọn tình trạng sức khỏe vỏ, mang, gan tụy, ruột tôm",
-  "alerts": ["Cảnh báo cụ thể nếu phát hiện bệnh, ví dụ: 'Nghi ngờ dấu hiệu đốm trắng WSSV' hoặc mảng rỗng [] nếu tôm bình thường"],
-  "color_profile": {
-    "dominant_color": "Mô tả màu vỏ thực tế (ví dụ: Trắng xám trong suốt, Xanh đen sọc vàng, Xanh ngọc...)",
-    "dominant_hex": "Mã màu hex xấp xỉ (ví dụ: #3E8E7E, #2F4F4F, #D8D8D8)",
-    "shell_transparency": "Vỏ bóng trong suốt" hoặc "Vỏ dày bóng" hoặc "Vỏ đục"
-  }
-}`;
+    const mimeType = this.detectImageMime(file);
 
     for (const model of uniqueModels) {
       try {
@@ -673,96 +676,200 @@ Hãy quan sát và phân tích thật kỹ hình ảnh được cung cấp và t
         const cleanJson = textContent.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
         const jsonMatch = cleanJson.match(/\{[\s\S]*\}/);
         const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : cleanJson);
-
-        const isShrimp = Boolean(parsed.is_shrimp);
-        const confidence = Math.min(99, Math.max(70, Number(parsed.confidence) || 88));
-        const abnormalDetected = Boolean(parsed.has_abnormalities);
-        const alerts: string[] = Array.isArray(parsed.alerts) ? parsed.alerts.filter((a: any) => typeof a === 'string') : [];
-
-        if (!isShrimp) {
-          return {
-            success: true,
-            imageContentStatus: 'no_shrimp',
-            identificationStatus: 'no_shrimp',
-            species: 'Không phát hiện tôm',
-            scientificName: 'Không áp dụng',
-            confidence: 90,
-            classificationThreshold: 80,
-            description: parsed.description || 'Không phát hiện tôm trong ảnh. Vui lòng tải ảnh có tôm nhìn rõ.',
-            commercialGrade: 'Chưa đánh giá',
-            healthStatus: 'Chưa đánh giá',
-            abnormalDetected: false,
-            alerts: [],
-            analyzedAt: new Date().toISOString(),
-            modelStatus: `GEMINI_VISION_AI (${model})`,
-            processingTime: '1.2s',
-            imageDimensions: 'Auto',
-            angleGuidance: {
-              needsReshoot: true,
-              confidence: 90,
-              threshold: 80,
-              warning: 'Không phát hiện tôm trong ảnh. Vui lòng tải ảnh có tôm.',
-              instructions: [],
-            },
-          };
-        }
-
-        const species = parsed.species_name || 'Tôm thẻ chân trắng';
-        const scientificName = parsed.scientific_name || 'Litopenaeus vannamei';
-        const healthStatus = parsed.health_status || (abnormalDetected ? 'Cần theo dõi' : 'Khỏe mạnh');
-        const dominantColor = parsed.color_profile?.dominant_color || 'Tự nhiên';
-        const dominantHex = /^#[0-9a-f]{6}$/i.test(parsed.color_profile?.dominant_hex ?? '')
-          ? parsed.color_profile.dominant_hex
-          : '#4A7C59';
-        const shellTransparency = parsed.color_profile?.shell_transparency || 'Bình thường';
-        const healthSummary = parsed.health_summary || (abnormalDetected ? 'Phát hiện dấu hiệu cần chú ý trên mẫu tôm.' : 'Mẫu tôm trong ảnh phát triển bình thường, vỏ sáng, mang sạch.');
-
-        return {
-          success: true,
-          imageContentStatus: 'shrimp',
-          identificationStatus: 'identified',
-          species,
-          scientificName,
-          confidence,
-          classificationThreshold: 80,
-          description: parsed.description || `Đã nhận diện thành công mẫu ${species} qua mô hình thị giác AI.`,
-          commercialGrade: parsed.commercial_grade || 'Đạt chuẩn thương phẩm',
-          healthStatus,
-          abnormalDetected,
-          alerts: abnormalDetected && alerts.length ? alerts : abnormalDetected ? [healthSummary] : [],
-          modelStatus: `GEMINI_VISION_CLOUD (${model})`,
-          processingTime: '1.5s',
-          imageDimensions: 'Auto',
-          analyzedAt: new Date().toISOString(),
-          colorAnalysis: {
-            assessed: true,
-            status: 'observed_experimental',
-            dominantColor,
-            dominantHex,
-            shellTransparency,
-            description: `Sắc tố vỏ thân: ${dominantColor}. Độ trong vỏ: ${shellTransparency}.`,
-          },
-          abnormalities: {
-            assessed: true,
-            abnormalDetected,
-            healthSummary,
-            alerts: abnormalDetected && alerts.length ? alerts : abnormalDetected ? [healthSummary] : [],
-            details: alerts.length ? alerts : [healthSummary],
-          },
-          angleGuidance: {
-            needsReshoot: false,
-            confidence,
-            threshold: 80,
-            warning: 'Độ tin cậy chỉ áp dụng cho phân loại loại tôm; chưa đánh giá góc chụp.',
-            instructions: [],
-          },
-        };
+        return { model, parsed };
       } catch (geminiErr: any) {
         this.logger?.warn?.(`Thử Gemini Vision với model ${model} gặp lỗi: ${geminiErr.message}`);
       }
     }
 
     return null;
+  }
+
+  private normalizeGeminiBox(rawBox: unknown): ShrimpDetectionDto['box'] | null {
+    if (!Array.isArray(rawBox) || rawBox.length !== 4) return null;
+    const nums = rawBox.map(Number);
+    if (nums.some((n) => !Number.isFinite(n) || n < 0)) return null;
+
+    // Gemini object detection returns [ymin, xmin, ymax, xmax] in 0..1000.
+    const scale = Math.max(...nums) > 1 ? 1000 : 1;
+    const clamp = (v: number) => Math.max(0, Math.min(1, v / scale));
+    const [ymin, xmin, ymax, xmax] = nums.map(clamp);
+    const box: ShrimpDetectionDto['box'] = [xmin, ymin, xmax, ymax];
+    return this.isGroupBox(box) ? box : null;
+  }
+
+  /**
+   * Cloud Fallback cho ảnh có nhiều cá thể tôm bằng Google Gemini Vision.
+   */
+  private async analyzeGroupWithGeminiVision(
+    file: UploadedFileParam,
+  ): Promise<ShrimpGroupResultDto | null> {
+    const promptText = `Bạn là AI nhận diện nhiều cá thể tôm trong ảnh của shrimpAI.
+Hãy đếm và xác định vị trí từng con tôm/tôm hùm/tôm tít/tép nhìn thấy rõ trong ảnh, trả về JSON THUẦN TÚY (không markdown) theo đúng cấu trúc:
+{
+  "shrimp_count": số nguyên >= 0,
+  "detections": [
+    {
+      "species_id": "the_chan_trang" | "tom_su" | "tom_cang_xanh" | "tom_dat" | "tom_hum" | "tom_hum_dat" | "tom_tit" | "tep_kieng" | "unknown",
+      "box_2d": [ymin, xmin, ymax, xmax]
+    }
+  ]
+}
+Quy tắc:
+- box_2d gồm 4 số nguyên trong khoảng [0, 1000]: [trên, trái, dưới, phải].
+- Chỉ liệt kê mỗi cá thể tôm một lần, không bịa nếu ảnh không có tôm (khi đó shrimp_count = 0, detections = []).`;
+
+    const response = await this.callGeminiVisionJson(file, promptText);
+    if (!response) return null;
+
+    const { parsed } = response;
+    const rawDetections = Array.isArray(parsed?.detections) ? parsed.detections : [];
+    const detections: ShrimpDetectionDto[] = [];
+    const unidentifiedBoxes: ShrimpDetectionDto['box'][] = [];
+
+    for (const item of rawDetections) {
+      const box = this.normalizeGeminiBox(item?.box_2d ?? item?.box);
+      if (!box) continue;
+      const speciesId = typeof item?.species_id === 'string' ? item.species_id.trim() : '';
+      const species = GROUP_SPECIES_LABELS.get(speciesId);
+      if (species) {
+        detections.push({ speciesId, species, box });
+      } else {
+        unidentifiedBoxes.push(box);
+      }
+    }
+
+    const reportedCount =
+      Number.isInteger(parsed?.shrimp_count) && parsed.shrimp_count >= 0
+        ? parsed.shrimp_count
+        : detections.length + unidentifiedBoxes.length;
+    const unidentifiedCount = Math.max(
+      unidentifiedBoxes.length,
+      reportedCount - detections.length,
+    );
+
+    return {
+      detections,
+      unidentifiedCount,
+      ...(unidentifiedBoxes.length ? { unidentifiedBoxes } : {}),
+    };
+  }
+
+  /**
+   * Cloud Fallback: Phân tích hình ảnh tôm bằng Google Gemini Multimodal Vision API
+   * Tự động kích hoạt khi môi trường không có FastAPI / Python cục bộ (máy chủ Render, Vercel...)
+   */
+  private async analyzeWithGeminiVision(file: UploadedFileParam): Promise<ShrimpResultDto | null> {
+    const promptText = `Bạn là Trợ lý AI Giám định Thị giác & Bệnh học Tôm chuyên nghiệp của shrimpAI (Việt Nam).
+Hãy quan sát và phân tích thật kỹ hình ảnh được cung cấp và trả về kết quả định dạng JSON THUẦN TÚY (không markdown block, không chú thích ngoài JSON) theo đúng cấu trúc sau:
+
+{
+  "is_shrimp": true hoặc false (ảnh có chứa cá thể tôm thật hay không),
+  "species_id": "the_chan_trang" hoặc "tom_su" hoặc "tom_cang_xanh" hoặc "tom_hum" hoặc "tom_tit" hoặc "tom_dat" hoặc "tom_hum_dat" hoặc "tep_kieng" hoặc "unknown",
+  "species_name": "Tên tiếng Việt chuẩn: Tôm thẻ chân trắng / Tôm sú / Tôm càng xanh / Tôm hùm / Tôm tít (Bề bề) / Tôm đất / Tôm hùm đất (Crawfish) / Tép cảnh (Cherry Shrimp)",
+  "scientific_name": "Tên khoa học quốc tế (ví dụ: Litopenaeus vannamei, Penaeus monodon, Macrobrachium rosenbergii...)",
+  "confidence": số thực từ 75.0 đến 98.5 (độ tự tin nhận diện %),
+  "description": "Mô tả nhận xét sinh học, hình thái, chân bơi, đuôi, vỏ của mẫu tôm trong ảnh",
+  "commercial_grade": "Loại 1 (Xuất khẩu)" hoặc "Đạt chuẩn thương phẩm" hoặc "Tôm loại 2",
+  "health_status": "Khỏe mạnh" hoặc "Cần theo dõi" hoặc "Dấu hiệu bất thường",
+  "has_abnormalities": true hoặc false,
+  "visual_sign": "no_visible_target_sign" hoặc "black_gill" hoặc "white_spot_like" hoặc "yellow_head_like",
+  "health_summary": "Tóm tắt ngắn gọn tình trạng sức khỏe vỏ, mang, gan tụy, ruột tôm",
+  "alerts": ["Cảnh báo cụ thể nếu phát hiện bệnh, ví dụ: 'Nghi ngờ dấu hiệu đốm trắng WSSV' hoặc mảng rỗng [] nếu tôm bình thường"],
+  "color_profile": {
+    "dominant_color": "Mô tả màu vỏ thực tế (ví dụ: Trắng xám trong suốt, Xanh đen sọc vàng, Xanh ngọc...)",
+    "dominant_hex": "Mã màu hex xấp xỉ (ví dụ: #3E8E7E, #2F4F4F, #D8D8D8)",
+    "shell_transparency": "Vỏ bóng trong suốt" hoặc "Vỏ dày bóng" hoặc "Vỏ đục"
+  }
+}`;
+
+    const response = await this.callGeminiVisionJson(file, promptText);
+    if (!response) return null;
+
+    const { model, parsed } = response;
+    const isShrimp = Boolean(parsed.is_shrimp);
+    const confidence = Math.min(99, Math.max(70, Number(parsed.confidence) || 88));
+    const abnormalDetected = Boolean(parsed.has_abnormalities);
+    const alerts: string[] = Array.isArray(parsed.alerts) ? parsed.alerts.filter((a: any) => typeof a === 'string') : [];
+
+    if (!isShrimp) {
+      return {
+        success: true,
+        imageContentStatus: 'no_shrimp',
+        identificationStatus: 'no_shrimp',
+        species: 'Không phát hiện tôm',
+        scientificName: 'Không áp dụng',
+        confidence: 90,
+        classificationThreshold: 80,
+        description: parsed.description || 'Không phát hiện tôm trong ảnh. Vui lòng tải ảnh có tôm nhìn rõ.',
+        commercialGrade: 'Chưa đánh giá',
+        healthStatus: 'Chưa đánh giá',
+        abnormalDetected: false,
+        alerts: [],
+        analyzedAt: new Date().toISOString(),
+        modelStatus: `GEMINI_VISION_AI (${model})`,
+        processingTime: '1.2s',
+        imageDimensions: 'Auto',
+        angleGuidance: {
+          needsReshoot: true,
+          confidence: 90,
+          threshold: 80,
+          warning: 'Không phát hiện tôm trong ảnh. Vui lòng tải ảnh có tôm.',
+          instructions: [],
+        },
+      };
+    }
+
+    const species = parsed.species_name || 'Tôm thẻ chân trắng';
+    const scientificName = parsed.scientific_name || 'Litopenaeus vannamei';
+    const healthStatus = parsed.health_status || (abnormalDetected ? 'Cần theo dõi' : 'Khỏe mạnh');
+    const dominantColor = parsed.color_profile?.dominant_color || 'Tự nhiên';
+    const dominantHex = /^#[0-9a-f]{6}$/i.test(parsed.color_profile?.dominant_hex ?? '')
+      ? parsed.color_profile.dominant_hex
+      : '#4A7C59';
+    const shellTransparency = parsed.color_profile?.shell_transparency || 'Bình thường';
+    const healthSummary = parsed.health_summary || (abnormalDetected ? 'Phát hiện dấu hiệu cần chú ý trên mẫu tôm.' : 'Mẫu tôm trong ảnh phát triển bình thường, vỏ sáng, mang sạch.');
+
+    return {
+      success: true,
+      imageContentStatus: 'shrimp',
+      identificationStatus: 'identified',
+      species,
+      scientificName,
+      confidence,
+      classificationThreshold: 80,
+      description: parsed.description || `Đã nhận diện thành công mẫu ${species} qua mô hình thị giác AI.`,
+      commercialGrade: parsed.commercial_grade || 'Đạt chuẩn thương phẩm',
+      healthStatus,
+      abnormalDetected,
+      alerts: abnormalDetected && alerts.length ? alerts : abnormalDetected ? [healthSummary] : [],
+      modelStatus: `GEMINI_VISION_CLOUD (${model})`,
+      processingTime: '1.5s',
+      imageDimensions: 'Auto',
+      analyzedAt: new Date().toISOString(),
+      colorAnalysis: {
+        assessed: true,
+        status: 'observed_experimental',
+        dominantColor,
+        dominantHex,
+        shellTransparency,
+        description: `Sắc tố vỏ thân: ${dominantColor}. Độ trong vỏ: ${shellTransparency}.`,
+      },
+      abnormalities: {
+        assessed: true,
+        abnormalDetected,
+        healthSummary,
+        alerts: abnormalDetected && alerts.length ? alerts : abnormalDetected ? [healthSummary] : [],
+        details: alerts.length ? alerts : [healthSummary],
+      },
+      angleGuidance: {
+        needsReshoot: false,
+        confidence,
+        threshold: 80,
+        warning: 'Độ tin cậy chỉ áp dụng cho phân loại loại tôm; chưa đánh giá góc chụp.',
+        instructions: [],
+      },
+    };
   }
 
   getSupportedSpecies() {

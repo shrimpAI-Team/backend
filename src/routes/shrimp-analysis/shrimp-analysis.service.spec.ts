@@ -39,6 +39,82 @@ describe('Shrimp analysis failure contract', () => {
       await expect(service.analyzeAuto(file, 'user-id')).resolves.toEqual({ mode: 'single', result });
       expect(service.analyze).toHaveBeenCalledWith(file, 'user-id');
     });
+
+    it('falls back to single analysis when group detection is unavailable', async () => {
+      const result = { success: true };
+      const service: ShrimpAnalysisService = Object.assign(Object.create(ShrimpAnalysisService.prototype), {
+        analyzeGroup: jest.fn().mockRejectedValue(new ServiceUnavailableException('unavailable')),
+        analyze: jest.fn().mockResolvedValue(result),
+        logger: { warn: jest.fn() },
+      });
+
+      await expect(service.analyzeAuto(file, 'user-id')).resolves.toEqual({ mode: 'single', result });
+      expect(service.analyze).toHaveBeenCalledWith(file, 'user-id');
+    });
+  });
+
+  it('falls back to Gemini Vision for multi-shrimp detection when Python engine is unavailable', async () => {
+    const env = jest.replaceProperty(process, 'env', {
+      ...process.env,
+      GEMINI_API_KEY: 'test-gemini-api-key-12345',
+      GEMINI_MODEL: 'gemini-2.5-flash-lite',
+    });
+    const service = Object.assign(Object.create(ShrimpAnalysisService.prototype), {
+      pythonApiUrl: 'http://127.0.0.1:8000',
+      logger: { debug: jest.fn(), log: jest.fn(), warn: jest.fn() },
+      getScriptPath: jest.fn().mockReturnValue(null),
+    }) as ShrimpAnalysisService;
+
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.includes('/predict-group')) {
+        throw new Error('connect ECONNREFUSED');
+      }
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      shrimp_count: 3,
+                      detections: [
+                        { species_id: 'tom_su', box_2d: [200, 100, 300, 400] },
+                        { species_id: 'the_chan_trang', box_2d: [300, 500, 600, 900] },
+                        { species_id: 'unknown', box_2d: [500, 100, 800, 200] },
+                      ],
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    });
+
+    try {
+      const result = await service.analyzeGroup({
+        buffer: Buffer.from('image'),
+        originalname: 'basket.jpg',
+        mimetype: 'image/jpeg',
+        size: 5,
+      });
+
+      expect(result).toEqual({
+        detections: [
+          { speciesId: 'tom_su', species: 'Tôm sú', box: [0.1, 0.2, 0.4, 0.3] },
+          { speciesId: 'the_chan_trang', species: 'Tôm thẻ chân trắng', box: [0.5, 0.3, 0.9, 0.6] },
+        ],
+        unidentifiedCount: 1,
+        unidentifiedBoxes: [[0.1, 0.5, 0.2, 0.8]],
+      });
+    } finally {
+      fetchMock.mockRestore();
+      env.restore();
+    }
   });
 
   it('returns all identified individuals and their boxes in a single group analysis', async () => {
