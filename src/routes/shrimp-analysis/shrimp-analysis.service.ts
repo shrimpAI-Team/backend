@@ -140,7 +140,7 @@ export class ShrimpAnalysisService {
       }
     }
 
-    // 3. Fallback: Google Gemini Multimodal Vision AI (Cloud / Render)
+    // 3. Gemini Vision is available only when explicitly enabled for image analysis.
     if (!rawResult) {
       rawResult = await this.analyzeWithGeminiVision(file);
     }
@@ -148,7 +148,7 @@ export class ShrimpAnalysisService {
     if (!rawResult) {
       // Failed inference must not produce or persist a fabricated analysis.
       try { fs.unlinkSync(path.join(this.uploadsDir, savedFilename)); } catch {}
-      throw new ServiceUnavailableException('Không thể phân tích ảnh bằng mô hình AI. Vui lòng kiểm tra dịch vụ AI và thử lại.');
+      throw new ServiceUnavailableException('Không thể phân tích ảnh. Vui lòng kiểm tra dịch vụ nhận diện tôm và thử lại.');
     }
 
     // Rejected/unverified inputs are not shrimp analysis history.
@@ -227,8 +227,10 @@ export class ShrimpAnalysisService {
     try {
       const response = await this.requestPython(file, 'predict-group', GROUP_SCAN_TIMEOUT_MS);
       if (response.ok) return this.mapGroupResult(await response.json());
-    } catch {
-      this.logger?.debug?.('Không nhận được kết quả tách cá thể qua FastAPI.');
+      this.logger?.warn(`Shrimp AI engine /predict-group returned HTTP ${response.status}.`);
+    } catch (error: unknown) {
+      const reason = error instanceof Error ? error.name : 'unknown error';
+      this.logger?.warn(`Shrimp AI engine /predict-group failed (${reason}). Trying local inference.`);
     }
 
     const scriptPath = this.getScriptPath?.();
@@ -607,6 +609,10 @@ export class ShrimpAnalysisService {
     file: UploadedFileParam,
     promptText: string,
   ): Promise<{ model: string; parsed: any } | null> {
+    if (process.env.SHRIMP_GEMINI_VISION_FALLBACK?.trim() !== 'true') {
+      return null;
+    }
+
     const apiKey = process.env.GEMINI_API_KEY?.trim();
     if (!apiKey || apiKey.length < 10) {
       this.logger?.warn?.('Không tìm thấy GEMINI_API_KEY để chạy Cloud Vision fallback.');

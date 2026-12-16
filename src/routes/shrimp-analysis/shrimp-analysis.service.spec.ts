@@ -53,9 +53,38 @@ describe('Shrimp analysis failure contract', () => {
     });
   });
 
-  it('falls back to Gemini Vision for multi-shrimp detection when Python engine is unavailable', async () => {
+  it('does not send images to Gemini by default when the Python engine is unavailable', async () => {
+    const { SHRIMP_GEMINI_VISION_FALLBACK: _fallback, ...otherEnv } = process.env;
+    const env = jest.replaceProperty(process, 'env', {
+      ...otherEnv,
+      GEMINI_API_KEY: 'test-gemini-api-key-12345',
+    });
+    const service = Object.assign(Object.create(ShrimpAnalysisService.prototype), {
+      pythonApiUrl: 'http://127.0.0.1:8000',
+      logger: { warn: jest.fn() },
+      getScriptPath: jest.fn().mockReturnValue(null),
+    }) as ShrimpAnalysisService;
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 503 }));
+
+    try {
+      await expect(service.analyzeGroup({
+        buffer: Buffer.from('image'),
+        originalname: 'basket.jpg',
+        mimetype: 'image/jpeg',
+        size: 5,
+      })).rejects.toBeInstanceOf(ServiceUnavailableException);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetchMock.mock.calls[0][0]).toBe('http://127.0.0.1:8000/predict-group');
+    } finally {
+      fetchMock.mockRestore();
+      env.restore();
+    }
+  });
+
+  it('falls back to Gemini Vision for multi-shrimp detection when explicitly enabled', async () => {
     const env = jest.replaceProperty(process, 'env', {
       ...process.env,
+      SHRIMP_GEMINI_VISION_FALLBACK: 'true',
       GEMINI_API_KEY: 'test-gemini-api-key-12345',
       GEMINI_MODEL: 'gemini-2.5-flash-lite',
     });

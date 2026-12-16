@@ -37,8 +37,19 @@ workspace and region as NestJS. Use `ai-engine` as its root directory.
 
 In the NestJS service's Environment settings, set `SHRIMP_AI_ENGINE_URL` to
 the Python service's internal address from **Connect → Internal**, with the
-`http://` scheme and port. Deploy the updated backend and test an image
-through the application. The backend appends `/predict` itself.
+`http://` scheme and port. Use the base URL of the Python service. NestJS
+appends `/predict` or `/predict-group` to that URL.
+
+The deployed classifier defaults to `models/shrimp_model_best.pt` and the
+group segmenter defaults to `models/segmentation_eight_v5/training/weights/best.pt`.
+Keep `SHRIMP_GEMINI_VISION_FALLBACK=false` in NestJS to use the Python models
+for scanner results. Set it to `true` only if you want Gemini Vision to
+handle images when FastAPI and local Python both fail. The chat assistant
+uses its own Gemini integration.
+
+Check the Python service's `/health` for `model_file` and `model_version` to
+verify the classifier. Then analyze a group photo and check the Python
+service logs for a successful `POST /predict-group` to verify group inference.
 
 ### Local development
 
@@ -46,7 +57,6 @@ Both FastAPI and CLI fallback use the same Python configuration. Relative model
 paths resolve against `ai-engine`, independently of the working directory:
 
 ```powershell
-$env:SHRIMP_MODEL_PATH = 'models/species_curated_v1/shrimp_model_best.pt'
 $env:SHRIMP_CONFIDENCE_THRESHOLD = '80'
 .\venv\Scripts\python.exe server.py
 ```
