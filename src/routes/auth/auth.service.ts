@@ -4,6 +4,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -91,7 +92,7 @@ export class AuthService {
 
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
 
-    await this.prisma.otpToken.create({
+    const otp = await this.prisma.otpToken.create({
       data: {
         userId: user.id,
         purpose,
@@ -100,7 +101,16 @@ export class AuthService {
       },
     });
 
-    return this.mail.sendOtp(user.email, code, purpose, ttl);
+    const sent = await this.mail.sendOtp(user.email, code, purpose, ttl);
+    if (!sent && purpose === 'REGISTER') {
+      await this.prisma.otpToken.updateMany({
+        where: { id: otp.id, consumedAt: null },
+        data: { consumedAt: new Date() },
+      });
+      throw new ServiceUnavailableException(
+        'Chưa gửi được mã OTP xác thực email. Vui lòng thử lại sau.',
+      );
+    }
   }
 
   /** Xác thực + tiêu thụ OTP, đếm số lần sai */
@@ -189,15 +199,6 @@ export class AuthService {
     );
   }
 
-  /** Tự xác thực email khi SMTP không gửi được và cấp phiên đăng nhập (dùng cho luồng login) */
-  private async autoVerifyAndGrantTokens(user: User, device: DeviceInfo) {
-    const verified = await this.prisma.user.update({
-      where: { id: user.id },
-      data: { emailVerifiedAt: new Date() },
-    });
-    return this.grantTokens(verified, device);
-  }
-
   // ═══════════════ ĐĂNG KÝ ═══════════════
   async register(dto: RegisterDto) {
     const email = dto.email.toLowerCase().trim();
@@ -218,18 +219,7 @@ export class AuthService {
         data: { email, password: passwordHash, name: dto.name },
       });
 
-    const emailSent = await this.issueOtp(user, 'REGISTER');
-    if (!emailSent) {
-      await this.prisma.user.update({
-        where: { id: user.id },
-        data: { emailVerifiedAt: new Date() },
-      });
-      return {
-        status: 'REGISTERED' as const,
-        email,
-        message: 'Đăng ký tài khoản thành công, vui lòng đăng nhập.',
-      };
-    }
+    await this.issueOtp(user, 'REGISTER');
 
     return {
       status: 'OTP_SENT' as const,
@@ -253,14 +243,12 @@ export class AuthService {
     return this.grantTokens(verified, device);
   }
 
-  async resendOtp(email: string, purpose: OtpPurpose = 'REGISTER') {
+  async resendOtp(email: string) {
     const user = await this.findByEmailOrFail(email);
-    const emailSent = await this.issueOtp(user, purpose);
-    return {
-      message: emailSent
-        ? 'Đã gửi lại mã OTP'
-        : 'Máy chủ tạm không gửi được email SMTP, vui lòng kiểm tra log hoặc đăng nhập trực tiếp',
-    };
+    if (user.emailVerifiedAt)
+      throw new BadRequestException('Email đã được xác thực');
+    await this.issueOtp(user, 'REGISTER');
+    return { message: 'Đã gửi lại mã OTP' };
   }
 
   // ═══════════════ ĐĂNG NHẬP ═══════════════
@@ -281,10 +269,7 @@ export class AuthService {
       throw new ForbiddenException('Tài khoản đã bị vô hiệu hoá');
 
     if (!user.emailVerifiedAt) {
-      const emailSent = await this.issueOtp(user, 'REGISTER');
-      if (!emailSent) {
-        return this.autoVerifyAndGrantTokens(user, device);
-      }
+      await this.issueOtp(user, 'REGISTER');
       return {
         status: 'EMAIL_UNVERIFIED' as const,
         email: user.email,

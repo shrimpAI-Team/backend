@@ -52,9 +52,6 @@ export class MailService {
         <p style="font-size:34px;letter-spacing:10px;font-weight:700;color:#4f46e5">${code}</p>
         <p style="color:#6b7280;font-size:13px">Mã hết hạn sau ${ttlMinutes} phút. Không chia sẻ mã này cho bất kỳ ai.</p>
       </div>`;
-    this.logger.log(
-      `[OTP] Mã xác thực gửi tới ${to} (${purpose}): [ ${code} ] - Hết hạn sau ${ttlMinutes} phút`,
-    );
     if (!this.transporter) {
       this.logger.warn(
         `Chưa cấu hình SMTP đầy đủ, bỏ qua gửi email OTP tới ${to}.`,

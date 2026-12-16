@@ -1,5 +1,6 @@
 import * as bcrypt from 'bcrypt';
 import * as nodemailer from 'nodemailer';
+import { ServiceUnavailableException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import type { JwtService } from '@nestjs/jwt';
 import type { DeviceInfo } from '../shared/decorators/device.decorator';
@@ -73,7 +74,7 @@ describe('MailService', () => {
   });
 });
 
-describe('AuthService registration SMTP fallback', () => {
+describe('AuthService registration verification', () => {
   function makeAuth(sendOtpResult: boolean) {
     const baseUser = {
       id: 'user-1',
@@ -100,6 +101,8 @@ describe('AuthService registration SMTP fallback', () => {
       otpToken: {
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
         create: jest.fn().mockResolvedValue({ id: 'otp-1' }),
+        findFirst: jest.fn(),
+        update: jest.fn(),
       },
     };
 
@@ -121,6 +124,7 @@ describe('AuthService registration SMTP fallback', () => {
     const config = {
       get: jest.fn((key: string) => {
         if (key === 'otp.ttlMinutes') return 5;
+        if (key === 'otp.maxAttempts') return 5;
         return undefined;
       }),
     };
@@ -137,25 +141,20 @@ describe('AuthService registration SMTP fallback', () => {
     return { service, prisma, mail, sessions, baseUser };
   }
 
-  it('auto-verifies and returns REGISTERED without issuing session when SMTP fails during register', async () => {
+  it('keeps email unverified and expires the undelivered OTP when registration mail fails', async () => {
     const { service, prisma, sessions } = makeAuth(false);
 
-    const res = await service.register({
+    await expect(service.register({
       email: 'dawndawn@gmail.com',
       password: 'Password123',
       name: 'Hai Dang',
-    });
+    })).rejects.toBeInstanceOf(ServiceUnavailableException);
 
-    expect(res).toMatchObject({
-      status: 'REGISTERED',
-      email: 'dawndawn@gmail.com',
+    expect(prisma.user.update).not.toHaveBeenCalled();
+    expect(prisma.otpToken.updateMany).toHaveBeenLastCalledWith({
+      where: { id: 'otp-1', consumedAt: null },
+      data: { consumedAt: expect.any(Date) },
     });
-    expect(prisma.user.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { id: 'user-1' },
-        data: { emailVerifiedAt: expect.any(Date) },
-      }),
-    );
     expect(sessions.createSessionForDevice).not.toHaveBeenCalled();
   });
 
@@ -176,8 +175,32 @@ describe('AuthService registration SMTP fallback', () => {
     expect(sessions.createSessionForDevice).not.toHaveBeenCalled();
   });
 
-  it('auto-verifies existing unverified user on login when SMTP fails', async () => {
-    const { service, prisma, baseUser } = makeAuth(false);
+  it('grants a session after the user submits the registration OTP', async () => {
+    const { service, prisma, mail, sessions, baseUser } = makeAuth(true);
+    await service.register({ email: baseUser.email, password: 'Password123' });
+    const code = mail.sendOtp.mock.calls[0][1];
+    prisma.user.findUnique.mockResolvedValue(baseUser);
+    prisma.otpToken.findFirst.mockResolvedValue({
+      ...prisma.otpToken.create.mock.calls[0][0].data,
+      id: 'otp-1',
+      attempts: 0,
+    });
+
+    await expect(service.verifyRegistrationOtp({ email: baseUser.email, code }, DEVICE))
+      .resolves.toMatchObject({ status: 'AUTHENTICATED' });
+    expect(prisma.otpToken.update).toHaveBeenCalledWith({
+      where: { id: 'otp-1' },
+      data: { consumedAt: expect.any(Date) },
+    });
+    expect(prisma.user.update).toHaveBeenCalledWith({
+      where: { id: baseUser.id },
+      data: { emailVerifiedAt: expect.any(Date) },
+    });
+    expect(sessions.createSessionForDevice).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not authenticate unverified users on login when SMTP fails', async () => {
+    const { service, prisma, sessions, baseUser } = makeAuth(false);
     const passwordHash = await bcrypt.hash('Password123', 4);
     prisma.user.findUnique.mockResolvedValue({
       ...baseUser,
@@ -185,20 +208,20 @@ describe('AuthService registration SMTP fallback', () => {
       emailVerifiedAt: null,
     });
 
-    const res = await service.login(
+    await expect(service.login(
       { email: 'dawndawn@gmail.com', password: 'Password123' },
       DEVICE,
-    );
+    )).rejects.toBeInstanceOf(ServiceUnavailableException);
 
-    expect(res).toMatchObject({
-      status: 'AUTHENTICATED',
-      accessToken: 'access-tok',
-    });
-    expect(prisma.user.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { id: 'user-1' },
-        data: { emailVerifiedAt: expect.any(Date) },
-      }),
-    );
+    expect(prisma.user.update).not.toHaveBeenCalled();
+    expect(sessions.createSessionForDevice).not.toHaveBeenCalled();
+  });
+
+  it('reports failed registration OTP resends rather than a success message', async () => {
+    const { service, prisma, baseUser } = makeAuth(false);
+    prisma.user.findUnique.mockResolvedValue(baseUser);
+
+    await expect(service.resendOtp(baseUser.email))
+      .rejects.toBeInstanceOf(ServiceUnavailableException);
   });
 });
